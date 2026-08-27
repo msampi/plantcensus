@@ -1,6 +1,6 @@
 # Sowmetry - Guía humana del código
 
-Versión explicada: **Android 1.15.0**.
+Versión explicada: **Android 1.16.0**.
 
 ## Sincronización
 
@@ -10,7 +10,7 @@ Versión explicada: **Android 1.15.0**.
 
 La falta de red nunca debe bloquear el análisis local.
 
-La primera activación sí exige conexión. El servidor controla plan y fecha de vencimiento; Android conserva esa habilitación para trabajar offline. Cuando vence, no elimina datos y sólo impide iniciar nuevos recorridos.
+La primera activación sí exige conexión. Android abre el ingreso Google de la web y completa la asociación mediante una solicitud temporal de 15 minutos; el usuario no copia códigos. El servidor crea la cuenta si no existe y controla plan y vencimiento. Cuando vence, no elimina datos y sólo impide iniciar nuevos recorridos.
 
 ## Qué es este proyecto
 

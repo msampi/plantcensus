@@ -1,15 +1,15 @@
 # Sowmetry - Contexto canónico del sistema para IA
 
-## Activación y sincronización web (1.15.0)
+## Acceso Google y vinculación automática (1.16.0)
 
-La primera activación requiere internet y un código de dispositivo generado después de ingresar con Google en la web. El servidor entrega plan y vencimiento configurables por el administrador. Después, la app funciona offline hasta esa fecha; al vencer bloquea nuevos recorridos pero conserva historial y exportación. `SyncClient` renueva el estado al sincronizar. Reintentar recorridos es seguro porque el backend usa el ID local como clave idempotente.
+La primera activación requiere internet. Android crea una solicitud segura y abre el acceso Google de Sowmetry. Si la identidad no existe, el backend crea automáticamente el usuario con una prueba inicial de cinco días; si existe, recupera su plan. Al confirmar el teléfono, Android obtiene la vinculación sin mostrar ni copiar códigos. Después funciona offline hasta el vencimiento; al vencer bloquea nuevos recorridos pero conserva historial y exportación.
 
 ```yaml
 document_type: system_context
 project: Sowmetry
 developed_by: IronMesh
 document_version: 1.3
-app_version: 1.15.0
+app_version: 1.16.0
 status: experimental_prototype
 primary_language: Spanish
 target_scope: global_agriculture
