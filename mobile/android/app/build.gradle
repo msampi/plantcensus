@@ -4,17 +4,23 @@ plugins {
 
 android {
     namespace "com.sowmetry.app"
-    compileSdk 35
+    compileSdk 36
 
     defaultConfig {
         applicationId "com.sowmetry.app"
         minSdk 26
-        targetSdk 35
-        versionCode 56
-        versionName "1.21.0"
+        targetSdk 36
+        versionCode 57
+        versionName "1.22.0"
         ndk {
             abiFilters "arm64-v8a"
         }
+    }
+
+    def signingPropertiesFile = System.getenv("SOWMETRY_KEYSTORE_PROPERTIES") ?: new File(System.getProperty("user.home"), ".config/sowmetry/keystore.properties").absolutePath
+    def signingProperties = new Properties()
+    if (file(signingPropertiesFile).exists()) {
+        file(signingPropertiesFile).withInputStream { signingProperties.load(it) }
     }
 
     signingConfigs {
@@ -24,6 +30,14 @@ android {
             keyAlias "androiddebugkey"
             keyPassword "android"
         }
+        if (!signingProperties.isEmpty()) {
+            release {
+                storeFile file(signingProperties["storeFile"])
+                storePassword signingProperties["storePassword"]
+                keyAlias signingProperties["keyAlias"]
+                keyPassword signingProperties["keyPassword"]
+            }
+        }
     }
 
     buildTypes {
@@ -31,6 +45,7 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
+            if (!signingProperties.isEmpty()) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }

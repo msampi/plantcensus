@@ -1,6 +1,6 @@
 # Sowmetry - Contexto canónico del sistema para IA
 
-## Acceso Google nativo y vinculación automática (1.21.0)
+## Acceso Google nativo y vinculación automática (1.22.0)
 
 La primera activación requiere internet. Android muestra el selector nativo de cuentas de Google sin sacar al usuario de Sowmetry y envía el token de identidad al backend mediante HTTPS. El servidor verifica firma, audiencia y correo confirmado con Google. Si la identidad no existe, crea automáticamente el usuario con una prueba inicial; si existe, recupera su plan y vincula el teléfono. Después funciona offline hasta el vencimiento; al vencer bloquea nuevos recorridos pero conserva historial y exportación.
 
@@ -15,12 +15,18 @@ document_type: system_context
 project: Sowmetry
 developed_by: IronMesh
 document_version: 1.4
-app_version: 1.21.0
+app_version: 1.22.0
 status: experimental_prototype
 primary_language: Spanish
 target_scope: global_agriculture
 last_updated: 2026-08-27
 ```
+
+La versión 1.22.0 apunta a Android API 36 y genera un Android App Bundle firmado
+para Google Play. También permite eliminar la cuenta desde Ajustes: después de
+la eliminación confirmada por el servidor, Android borra recorridos, evidencias,
+borradores y preferencias locales. La clave de carga vive fuera del repositorio
+en la configuración privada del usuario y nunca debe incorporarse a Git.
 
 ## 1. Propósito
 

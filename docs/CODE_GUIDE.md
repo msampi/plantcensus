@@ -1,6 +1,6 @@
 # Sowmetry - Guía humana del código
 
-Versión explicada: **Android 1.21.0**.
+Versión explicada: **Android 1.22.0**.
 
 ## Sincronización
 
@@ -17,6 +17,11 @@ abrir el navegador. El usuario apareció mediante alta automática y la aplicaci
 continuó a la pantalla principal. El inicio nativo utiliza el cliente Android
 restringido por `com.sowmetry.app` y la firma de la APK; el ID token se solicita para
 el cliente web que el backend usa como audiencia. No intercambiar ambos IDs.
+
+Para Google Play, `mobile/android/app/build.gradle` usa API 36 y carga la firma
+release desde `~/.config/sowmetry/keystore.properties`. El AAB no debe firmarse
+con la clave debug. `SyncClient.deleteAccount` llama al endpoint autenticado de
+eliminación y sólo borra los datos locales después de una confirmación exitosa.
 
 ## Qué es este proyecto
 
