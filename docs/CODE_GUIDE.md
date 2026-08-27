@@ -1,16 +1,16 @@
 # Sowmetry - Guía humana del código
 
-Versión explicada: **Android 1.16.0**.
+Versión explicada: **Android 1.21.0**.
 
 ## Sincronización
 
 - `SyncClient.java`: token privado, red en segundo plano y envío HTTPS.
 - `AnalysisStore.java`: exportación `plantvision.export.v1` y estado local/sincronizado.
-- `HomeActivity.java`: vinculación manual en Ajustes y estado visible en Historial.
+- `HomeActivity.java`: selector nativo de cuenta Google, estado de acceso y perfil.
 
 La falta de red nunca debe bloquear el análisis local.
 
-La primera activación sí exige conexión. Android abre el ingreso Google de la web y completa la asociación mediante una solicitud temporal de 15 minutos; el usuario no copia códigos. El servidor crea la cuenta si no existe y controla plan y vencimiento. Cuando vence, no elimina datos y sólo impide iniciar nuevos recorridos.
+La primera activación sí exige conexión. Android abre el selector nativo de cuentas, solicita un token de identidad para el cliente web del servidor y lo envía por HTTPS. El backend valida el token con Google, crea la cuenta si no existe, vincula el teléfono y devuelve plan, perfil y vencimiento. Cuando vence, no elimina datos y sólo impide iniciar nuevos recorridos.
 
 ## Qué es este proyecto
 
@@ -18,7 +18,7 @@ Sowmetry es un prototipo móvil de agricultura inteligente. El usuario crea un l
 
 La atribución institucional visible es **“Sowmetry, desarrollado por IronMesh”**.
 
-Desde la versión 1.5.0, Sowmetry es la marca visible. El paquete `com.plantvision.app`, las preferencias locales y el esquema de exportación mantienen sus nombres históricos para preservar los recorridos existentes y permitir instalar la actualización sobre versiones anteriores.
+Desde la versión 1.5.0, Sowmetry es la marca visible. El paquete actual es `com.sowmetry.app`; las preferencias locales y el esquema de exportación mantienen nombres históricos para preservar los recorridos existentes.
 
 El objetivo actual no es emitir una recomendación agronómica. El objetivo es validar la experiencia completa: captura, análisis local, seguimiento visual, georreferenciación, historial y exportación.
 

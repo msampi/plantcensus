@@ -1,26 +1,26 @@
 # Sowmetry - Contexto canónico del sistema para IA
 
-## Acceso Google y vinculación automática (1.16.0)
+## Acceso Google nativo y vinculación automática (1.21.0)
 
-La primera activación requiere internet. Android crea una solicitud segura y abre el acceso Google de Sowmetry. Si la identidad no existe, el backend crea automáticamente el usuario con una prueba inicial de cinco días; si existe, recupera su plan. Al confirmar el teléfono, Android obtiene la vinculación sin mostrar ni copiar códigos. Después funciona offline hasta el vencimiento; al vencer bloquea nuevos recorridos pero conserva historial y exportación.
+La primera activación requiere internet. Android muestra el selector nativo de cuentas de Google sin sacar al usuario de Sowmetry y envía el token de identidad al backend mediante HTTPS. El servidor verifica firma, audiencia y correo confirmado con Google. Si la identidad no existe, crea automáticamente el usuario con una prueba inicial; si existe, recupera su plan y vincula el teléfono. Después funciona offline hasta el vencimiento; al vencer bloquea nuevos recorridos pero conserva historial y exportación.
 
 ```yaml
 document_type: system_context
 project: Sowmetry
 developed_by: IronMesh
-document_version: 1.3
-app_version: 1.16.0
+document_version: 1.4
+app_version: 1.21.0
 status: experimental_prototype
 primary_language: Spanish
 target_scope: global_agriculture
-last_updated: 2026-08-26
+last_updated: 2026-08-27
 ```
 
 ## 1. Propósito
 
 Sowmetry es una aplicación móvil experimental para registrar recorridos agrícolas y ejecutar análisis visual local durante el trabajo de campo. Combina cámara, ubicación, muestreo georreferenciado, historial y visualización de recorridos.
 
-La marca visible cambió de PlantVision a Sowmetry en Android 1.5.0. Se conservan `com.plantvision.app`, las preferencias `plantvision_*` y el esquema `plantvision.export.v1` para que la actualización no pierda datos ni rompa exportaciones existentes.
+La marca visible cambió de PlantVision a Sowmetry en Android 1.5.0. El paquete actual es `com.sowmetry.app`; las preferencias `plantvision_*` y el esquema `plantvision.export.v1` conservan nombres históricos para no perder datos ni romper exportaciones existentes.
 
 El producto proyectado es global, multilingüe y modular. La futura propuesta comercial contempla una plataforma base y módulos adquiribles por cultivo. Esa comercialización **todavía no está implementada**.
 
@@ -108,7 +108,7 @@ Los entornos `.venv-*` y cachés locales no son código fuente y no deben docume
 Ruta: `mobile/android/`
 
 ```yaml
-application_id: com.plantvision.app
+application_id: com.sowmetry.app
 min_sdk: 26
 target_sdk: 35
 compile_sdk: 35
