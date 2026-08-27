@@ -1,6 +1,14 @@
 # Sowmetry - Guía humana del código
 
-Versión explicada: **Android 1.13.5**.
+Versión explicada: **Android 1.14.0**.
+
+## Sincronización
+
+- `SyncClient.java`: token privado, red en segundo plano y envío HTTPS.
+- `AnalysisStore.java`: exportación `plantvision.export.v1` y estado local/sincronizado.
+- `HomeActivity.java`: vinculación manual en Ajustes y estado visible en Historial.
+
+La falta de red nunca debe bloquear el análisis local.
 
 ## Qué es este proyecto
 

@@ -1,5 +1,9 @@
 # Sowmetry - Contexto canónico del sistema para IA
 
+## Sincronización web (1.14.0)
+
+La app conserva `AnalysisStore` como fuente local y offline. `SyncClient` envía `plantvision.export.v1` por HTTPS usando un token de dispositivo generado en la cuenta web. Sólo tras una respuesta exitosa marca los registros `synced`. Reintentar es seguro porque el backend usa el ID local del recorrido como clave idempotente.
+
 ```yaml
 document_type: system_context
 project: Sowmetry
