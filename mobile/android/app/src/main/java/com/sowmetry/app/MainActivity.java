@@ -1,4 +1,4 @@
-package com.plantvision.app;
+package com.sowmetry.app;
 
 import android.Manifest;
 import android.app.Activity;

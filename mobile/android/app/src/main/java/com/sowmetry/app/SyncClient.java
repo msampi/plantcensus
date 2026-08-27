@@ -1,4 +1,4 @@
-package com.plantvision.app;
+package com.sowmetry.app;
 import android.content.Context;
 import org.json.JSONObject;
 import java.io.*; import java.net.*; import java.nio.charset.StandardCharsets; import java.security.MessageDigest; import java.util.UUID; import java.util.concurrent.*;

@@ -1,4 +1,4 @@
-package com.plantvision.app;
+package com.sowmetry.app;
 
 import android.content.Context;
 
@@ -23,7 +23,7 @@ final class AnalysisStore {
         }
     }
 
-    private static final String PREFS = "plantvision_data";
+    private static final String PREFS = "sowmetry_data";
     private static final String KEY = "analyses";
 
     static String exportJson(Context context) {

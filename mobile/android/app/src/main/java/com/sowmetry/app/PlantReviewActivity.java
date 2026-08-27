@@ -1,4 +1,4 @@
-package com.plantvision.app;
+package com.sowmetry.app;
 
 import android.app.Activity;
 import android.graphics.BitmapFactory;

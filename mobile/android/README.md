@@ -1,11 +1,11 @@
-# PlantVision Android prototype
+# Sowmetry Android
 
 Native Android MVP for field image capture. Current functionality:
 
 - live rear-camera preview;
 - camera and location permission handling;
 - GPS status and map shortcut;
-- capture to `Pictures/PlantVision`;
+- capture and local evidence managed privately by Sowmetry;
 - start/stop continuous live-frame analysis;
 - gallery shortcut;
 - pause/resume UI state;
