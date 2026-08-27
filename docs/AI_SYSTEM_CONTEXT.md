@@ -7,8 +7,9 @@ La app conserva `AnalysisStore` como fuente local y offline. `SyncClient` envía
 ```yaml
 document_type: system_context
 project: Sowmetry
+developed_by: IronMesh
 document_version: 1.3
-app_version: 1.13.5
+app_version: 1.14.0
 status: experimental_prototype
 primary_language: Spanish
 target_scope: global_agriculture

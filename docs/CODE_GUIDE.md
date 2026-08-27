@@ -14,6 +14,8 @@ La falta de red nunca debe bloquear el análisis local.
 
 Sowmetry es un prototipo móvil de agricultura inteligente. El usuario crea un lote, inicia un recorrido, apunta la cámara hacia la vegetación y la aplicación registra resultados visuales junto con tiempo y ubicación.
 
+La atribución institucional visible es **“Sowmetry, desarrollado por IronMesh”**.
+
 Desde la versión 1.5.0, Sowmetry es la marca visible. El paquete `com.plantvision.app`, las preferencias locales y el esquema de exportación mantienen sus nombres históricos para preservar los recorridos existentes y permitir instalar la actualización sobre versiones anteriores.
 
 El objetivo actual no es emitir una recomendación agronómica. El objetivo es validar la experiencia completa: captura, análisis local, seguimiento visual, georreferenciación, historial y exportación.
