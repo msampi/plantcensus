@@ -1,0 +1,47 @@
+# Python environments and caches
+.venv*/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.torch-cache/
+
+# Datasets, labeling state and trained artifacts
+dataset/
+label-studio-data/
+models/
+releases/
+
+# Android and Gradle generated files
+mobile/android/.gradle/
+mobile/android/.android-user/
+mobile/android/local.properties
+mobile/android/**/build/
+*.apk
+*.aab
+
+# Secrets and signing material
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.pem
+*.key
+google-services.json
+
+# Local diagnostics and media
+*.mp4
+*.mov
+*.avi
+*.zip
+*.ses
+:memory:.ses
+
+# Editors and operating systems
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+

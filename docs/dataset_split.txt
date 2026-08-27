@@ -1,0 +1,7 @@
+Sowmetry dataset split
+Seed: 42
+Class: 0 = diente_de_leon
+
+train: 68 images, 31 positive, 37 negative, 50 boxes
+validation: 15 images, 7 positive, 8 negative, 19 boxes
+test: 14 images, 6 positive, 8 negative, 14 boxes
