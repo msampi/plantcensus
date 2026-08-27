@@ -12,6 +12,12 @@ La falta de red nunca debe bloquear el análisis local.
 
 La primera activación sí exige conexión. Android abre el selector nativo de cuentas, solicita un token de identidad para el cliente web del servidor y lo envía por HTTPS. El backend valida el token con Google, crea la cuenta si no existe, vincula el teléfono y devuelve plan, perfil y vencimiento. Cuando vence, no elimina datos y sólo impide iniciar nuevos recorridos.
 
+La prueba manual de Android 1.21.0 confirmó ingreso con una cuenta Google nueva sin
+abrir el navegador. El usuario apareció mediante alta automática y la aplicación
+continuó a la pantalla principal. El inicio nativo utiliza el cliente Android
+restringido por `com.sowmetry.app` y la firma de la APK; el ID token se solicita para
+el cliente web que el backend usa como audiencia. No intercambiar ambos IDs.
+
 ## Qué es este proyecto
 
 Sowmetry es un prototipo móvil de agricultura inteligente. El usuario crea un lote, inicia un recorrido, apunta la cámara hacia la vegetación y la aplicación registra resultados visuales junto con tiempo y ubicación.

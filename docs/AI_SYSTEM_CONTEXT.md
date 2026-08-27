@@ -4,6 +4,12 @@
 
 La primera activación requiere internet. Android muestra el selector nativo de cuentas de Google sin sacar al usuario de Sowmetry y envía el token de identidad al backend mediante HTTPS. El servidor verifica firma, audiencia y correo confirmado con Google. Si la identidad no existe, crea automáticamente el usuario con una prueba inicial; si existe, recupera su plan y vincula el teléfono. Después funciona offline hasta el vencimiento; al vencer bloquea nuevos recorridos pero conserva historial y exportación.
 
+Validación real del 27 de agosto de 2026: la APK 1.21.0 mostró las cuentas
+disponibles en el selector nativo y permitió ingresar con una cuenta nueva. Esto
+confirmó el cliente OAuth Android, la verificación del token en producción, el alta
+automática del usuario y la vinculación del dispositivo. Queda pendiente ampliar la
+matriz de pruebas a cancelación, cuenta suspendida, vencimiento y recuperación sin red.
+
 ```yaml
 document_type: system_context
 project: Sowmetry
