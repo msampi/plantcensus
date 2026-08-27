@@ -1,6 +1,6 @@
 # Sowmetry - Guía humana del código
 
-Versión explicada: **Android 1.14.0**.
+Versión explicada: **Android 1.15.0**.
 
 ## Sincronización
 
@@ -9,6 +9,8 @@ Versión explicada: **Android 1.14.0**.
 - `HomeActivity.java`: vinculación manual en Ajustes y estado visible en Historial.
 
 La falta de red nunca debe bloquear el análisis local.
+
+La primera activación sí exige conexión. El servidor controla plan y fecha de vencimiento; Android conserva esa habilitación para trabajar offline. Cuando vence, no elimina datos y sólo impide iniciar nuevos recorridos.
 
 ## Qué es este proyecto
 

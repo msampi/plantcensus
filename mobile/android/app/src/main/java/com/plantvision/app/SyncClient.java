@@ -14,14 +14,23 @@ import java.util.concurrent.Executors;
 
 final class SyncClient {
     interface Callback { void complete(boolean success,String message); }
-    private static final String PREFS="sowmetry_sync", TOKEN="device_token";
+    private static final String PREFS="sowmetry_sync", TOKEN="device_token", EXPIRES="access_expires", PLAN="access_plan";
     private static final String ENDPOINT="https://sowmetry.ironmesh.com.ar/api/v1/sync/walks";
+    private static final String ACCESS_ENDPOINT="https://sowmetry.ironmesh.com.ar/api/v1/device/access";
     private static final ExecutorService EXECUTOR=Executors.newSingleThreadExecutor();
 
     static boolean isLinked(Context context){return !token(context).isEmpty();}
+    static boolean hasValidAccess(Context context){return isLinked(context)&&context.getSharedPreferences(PREFS,0).getLong(EXPIRES,0)>System.currentTimeMillis();}
+    static long expiresAt(Context context){return context.getSharedPreferences(PREFS,0).getLong(EXPIRES,0);}
+    static String plan(Context context){return context.getSharedPreferences(PREFS,0).getString(PLAN,"");}
     static String token(Context context){return context.getSharedPreferences(PREFS,0).getString(TOKEN,"");}
     static void saveToken(Context context,String value){context.getSharedPreferences(PREFS,0).edit().putString(TOKEN,value.trim()).apply();}
-    static void unlink(Context context){context.getSharedPreferences(PREFS,0).edit().remove(TOKEN).apply();}
+    static void unlink(Context context){context.getSharedPreferences(PREFS,0).edit().clear().apply();}
+
+    static void activate(Context context,String candidate,Callback callback){
+        if(!candidate.startsWith("swm_")){callback.complete(false,"El código no tiene un formato válido");return;}
+        EXECUTOR.execute(()->{HttpURLConnection connection=null;try{connection=(HttpURLConnection)new URL(ACCESS_ENDPOINT).openConnection();connection.setRequestMethod("GET");connection.setConnectTimeout(15000);connection.setReadTimeout(20000);connection.setRequestProperty("Authorization","Bearer "+candidate);int status=connection.getResponseCode();InputStream stream=status>=200&&status<300?connection.getInputStream():connection.getErrorStream();String body=read(stream);if(status>=200&&status<300){JSONObject access=new JSONObject(body).getJSONObject("access");context.getSharedPreferences(PREFS,0).edit().putString(TOKEN,candidate).putLong(EXPIRES,access.getLong("expiresAt")).putString(PLAN,access.optString("planName","Explorador")).apply();callback.complete(true,"Aplicación habilitada");}else callback.complete(false,status==403?"La cuenta está vencida o suspendida":"No se pudo validar la cuenta");}catch(Exception error){callback.complete(false,"La primera activación necesita conexión a internet");}finally{if(connection!=null)connection.disconnect();}});
+    }
 
     static void sync(Context context,Callback callback){
         String saved=token(context);if(saved.isEmpty()){callback.complete(false,"Primero vinculá este dispositivo");return;}
@@ -29,7 +38,7 @@ final class SyncClient {
         EXECUTOR.execute(()->{HttpURLConnection connection=null;try{
             connection=(HttpURLConnection)new URL(ENDPOINT).openConnection();connection.setRequestMethod("POST");connection.setConnectTimeout(15000);connection.setReadTimeout(30000);connection.setDoOutput(true);connection.setRequestProperty("Authorization","Bearer "+saved);connection.setRequestProperty("Content-Type","application/json; charset=utf-8");
             try(OutputStream output=connection.getOutputStream()){output.write(payload.getBytes(StandardCharsets.UTF_8));}
-            int status=connection.getResponseCode();InputStream stream=status>=200&&status<300?connection.getInputStream():connection.getErrorStream();String body=read(stream);if(status>=200&&status<300){JSONObject result=new JSONObject(body);AnalysisStore.markExportSynced(context,payload);callback.complete(true,"Sincronizados: "+result.optInt("received",0)+" recorridos");}else callback.complete(false,status==401?"El código de vinculación no es válido":"No se pudo sincronizar ("+status+")");
+            int status=connection.getResponseCode();InputStream stream=status>=200&&status<300?connection.getInputStream():connection.getErrorStream();String body=read(stream);if(status>=200&&status<300){JSONObject result=new JSONObject(body);JSONObject access=result.getJSONObject("access");context.getSharedPreferences(PREFS,0).edit().putLong(EXPIRES,access.getLong("expiresAt")).putString(PLAN,access.optString("planName",plan(context))).apply();AnalysisStore.markExportSynced(context,payload);callback.complete(true,"Sincronizados: "+result.optInt("received",0)+" recorridos");}else callback.complete(false,status==403?"La habilitación venció. Conectate para renovarla":(status==401?"El código de vinculación no es válido":"No se pudo sincronizar ("+status+")"));
         }catch(Exception error){callback.complete(false,"Sin conexión. Los datos siguen guardados en el teléfono.");}finally{if(connection!=null)connection.disconnect();}});
     }
     private static String read(InputStream stream)throws Exception{if(stream==null)return "";StringBuilder value=new StringBuilder();try(BufferedReader reader=new BufferedReader(new InputStreamReader(stream,StandardCharsets.UTF_8))){String line;while((line=reader.readLine())!=null)value.append(line);}return value.toString();}

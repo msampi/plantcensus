@@ -1,15 +1,15 @@
 # Sowmetry - Contexto canónico del sistema para IA
 
-## Sincronización web (1.14.0)
+## Activación y sincronización web (1.15.0)
 
-La app conserva `AnalysisStore` como fuente local y offline. `SyncClient` envía `plantvision.export.v1` por HTTPS usando un token de dispositivo generado en la cuenta web. Sólo tras una respuesta exitosa marca los registros `synced`. Reintentar es seguro porque el backend usa el ID local del recorrido como clave idempotente.
+La primera activación requiere internet y un código de dispositivo generado después de ingresar con Google en la web. El servidor entrega plan y vencimiento configurables por el administrador. Después, la app funciona offline hasta esa fecha; al vencer bloquea nuevos recorridos pero conserva historial y exportación. `SyncClient` renueva el estado al sincronizar. Reintentar recorridos es seguro porque el backend usa el ID local como clave idempotente.
 
 ```yaml
 document_type: system_context
 project: Sowmetry
 developed_by: IronMesh
 document_version: 1.3
-app_version: 1.14.0
+app_version: 1.15.0
 status: experimental_prototype
 primary_language: Spanish
 target_scope: global_agriculture
