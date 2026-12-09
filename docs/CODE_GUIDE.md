@@ -7,10 +7,10 @@ Interfaz actual: **visor web local**. Modelo activo: **heatmap de centros de ma�
 1. Adjuntar un video desde el disco.
 2. Cargar `maize_center_heatmap_v10.onnx` en el navegador.
 3. Analizar el cuadro visible y dibujar un centro por cada pico aceptado.
-4. Reproducir el video de corrido. El modelo analiza un cuadro por vez sin frenar la imagen; las cruces se actualizan al terminar cada análisis.
-5. Mostrar cuántos centros hay en ese cuadro.
+4. Reproducir el video de corrido. El modelo mira cada cuadro completo una sola vez y dibuja esos centros. No mueve los puntos entre análisis.
+5. El conteo por línea existe en `web/src/counting.js`, pero está oculto en la página (`COUNTING_ENABLED` en `main.js`). En pantalla solo se ven los centros del último análisis.
 
-Ese conteo no identifica plantas a lo largo del video. Si la misma planta aparece en el cuadro siguiente, vuelve a contarse.
+El total depende del modelo y de un seguimiento simple entre análisis; conviene contrastarlo con un conteo manual.
 
 ## Cómo probarlo
 
@@ -28,11 +28,15 @@ npm run dev
 
 ### `web/index.html`, `web/src/main.js` y `web/src/styles.css`
 
-Preparan la página, leen el video, envían cada cuadro al worker y dibujan cruces en cada centro. Durante la reproducción el video sigue a velocidad normal. Al pausar o mover la posición, se analiza el cuadro visible.
+Preparan la página y el overlay de puntos. Durante la reproducción el video sigue a velocidad normal y los puntos son los del último análisis. Al pausar, se analiza el cuadro visible.
+
+### `web/src/counting.js`
+
+Asocia centros entre análisis y suma uno al total cuando un seguimiento que estuvo arriba de la línea pasa debajo. Tolera un análisis sin detección y un salto largo hacia abajo, que es el movimiento al caminar hacia el surco.
 
 ### `web/src/worker.js`
 
-Carga ONNX Runtime Web y el modelo. Recorre los sectores de un cuadro, uno detrás de otro, y devuelve los centros fusionados.
+Carga ONNX Runtime Web y el modelo. Analiza el cuadro completo en una sola pasada y devuelve los centros. Con la página aislada usa hasta cuatro hilos de WASM.
 
 ### `web/src/geometry.js`
 
@@ -58,7 +62,7 @@ Antes de reemplazar el ONNX de la web:
 - El modelo es de plántulas de maíz.
 - Plantas chicas, oscuras o mezcladas con pasto se pierden con frecuencia.
 - Puede marcar falsos centros en rastrojo y vegetación parecida.
-- No hay seguimiento temporal, GPS, historial ni cuentas.
+- El conteo asocia centros solo entre análisis cercanos. No hay GPS, historial ni cuentas.
 - La evaluación documentada del pipeline, F1 0,5898 en 20 imágenes retenidas, es experimental.
 
 ## Dirección siguiente

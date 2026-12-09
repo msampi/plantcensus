@@ -1,16 +1,20 @@
 import "@fontsource/montserrat/400.css";
 import "@fontsource/montserrat/600.css";
 import "@fontsource/montserrat/700.css";
+import { createPlantCounter, resetPlantCounter, stepPlantCounter } from "./counting.js";
 import { sceneSize } from "./geometry.js";
+
+const COUNTING_ENABLED = false;
 
 const fileInput = document.querySelector("#file");
 const status = document.querySelector("#status");
 const player = document.querySelector("#player");
 const video = document.querySelector("#video");
 const overlay = document.querySelector("#overlay");
-const count = document.querySelector("#count");
+const totalCount = document.querySelector("#total-count");
 const timing = document.querySelector("#timing");
 const playButton = document.querySelector("#play");
+const countLineInput = document.querySelector("#count-line");
 const scrubber = document.querySelector("#scrubber");
 const clock = document.querySelector("#clock");
 
@@ -26,6 +30,8 @@ let objectUrl = "";
 let lastResult = null;
 const pending = new Map();
 let nextId = 0;
+const plantCounter = createPlantCounter();
+let countLineY = Number(countLineInput.value);
 
 function setStatus(text) {
   status.textContent = text;
@@ -53,18 +59,31 @@ function draw() {
   overlay.height = Math.max(1, Math.round(bounds.height * ratio));
   const context = overlay.getContext("2d");
   context.clearRect(0, 0, overlay.width, overlay.height);
-  if (!lastResult) return;
-  context.lineWidth = 1.5 * ratio;
-  context.strokeStyle = "#2456d6";
-  for (const point of lastResult.points) {
+  if (COUNTING_ENABLED) {
+    const linePx = countLineY * overlay.height;
+    const dash = 8 * ratio;
+    context.save();
+    context.strokeStyle = "rgba(255, 90, 120, 0.95)";
+    context.lineWidth = Math.max(2 * ratio, 2);
+    context.setLineDash([dash, dash * 0.75]);
+    context.beginPath();
+    context.moveTo(0, linePx);
+    context.lineTo(overlay.width, linePx);
+    context.stroke();
+    context.restore();
+  }
+  if (!lastResult || lastResult.points.length === 0) return;
+  const points = lastResult.points;
+  const radius = Math.max(5 * ratio, Math.min(overlay.width, overlay.height) * 0.01);
+  context.lineWidth = Math.max(1.5 * ratio, radius * 0.4);
+  for (const point of points) {
     const x = (point.x / lastResult.width) * overlay.width;
     const y = (point.y / lastResult.height) * overlay.height;
-    const arm = Math.max(8 * ratio, overlay.width * 0.012);
     context.beginPath();
-    context.moveTo(x - arm, y);
-    context.lineTo(x + arm, y);
-    context.moveTo(x, y - arm);
-    context.lineTo(x, y + arm);
+    context.arc(x, y, radius, 0, Math.PI * 2);
+    context.fillStyle = "#ffd84a";
+    context.fill();
+    context.strokeStyle = "rgba(24, 18, 0, 0.65)";
     context.stroke();
   }
 }
@@ -95,10 +114,18 @@ function analyzeCurrentFrame() {
   });
 }
 
-function showResult(result) {
+function updateTotalLabel() {
+  totalCount.textContent = String(plantCounter.total);
+}
+
+function showResult(result, options = {}) {
   if (result.clip !== clip) return;
   lastResult = result;
-  count.textContent = String(result.points.length);
+  if (COUNTING_ENABLED && options.countCrossings) {
+    const lineY = countLineY * result.height;
+    stepPlantCounter(plantCounter, result.points, lineY, result.width, result.height);
+    updateTotalLabel();
+  }
   timing.textContent = `Marcas del segundo ${formatTime(result.time)} · ${Math.round(result.elapsed)} ms`;
   draw();
 }
@@ -151,8 +178,27 @@ function stopPlayback() {
   playing = false;
   runId += 1;
   video.pause();
-  playButton.textContent = "Reproducir y detectar";
+  playButton.textContent = COUNTING_ENABLED ? "Reproducir y contar" : "Reproducir y detectar";
   draw();
+}
+
+function analyzeVisibleFrame() {
+  if (!modelReady || video.readyState < 2 || !video.src) {
+    if (modelReady) setStatus("Modelo listo");
+    return;
+  }
+  const token = runId;
+  setStatus("Analizando este cuadro…");
+  analyzeCurrentFrame()
+    .then((result) => {
+      if (token !== runId || playing) return;
+      showResult(result);
+      setStatus("Modelo listo");
+    })
+    .catch((error) => {
+      if (token !== runId || playing) return;
+      setStatus(error instanceof Error ? error.message : "No se pudo analizar el cuadro.");
+    });
 }
 
 async function playbackLoop(token) {
@@ -163,7 +209,7 @@ async function playbackLoop(token) {
       await whenFrameAvailable();
       if (!playing || token !== runId) return;
       if (playbackFinished()) break;
-      showResult(await analyzeCurrentFrame());
+      showResult(await analyzeCurrentFrame(), { countCrossings: true });
     } catch (error) {
       if (token !== runId) return;
       stopPlayback();
@@ -173,7 +219,7 @@ async function playbackLoop(token) {
   }
   if (token !== runId) return;
   stopPlayback();
-  if (modelReady) setStatus("Modelo listo");
+  analyzeVisibleFrame();
 }
 
 async function analyzeFirstFrame() {
@@ -220,7 +266,8 @@ fileInput.addEventListener("change", () => {
   if (objectUrl) URL.revokeObjectURL(objectUrl);
   objectUrl = URL.createObjectURL(file);
   lastResult = null;
-  count.textContent = "–";
+  resetPlantCounter(plantCounter);
+  updateTotalLabel();
   timing.textContent = "";
   player.hidden = false;
   video.src = objectUrl;
@@ -246,7 +293,7 @@ video.addEventListener("timeupdate", updateClock);
 video.addEventListener("ended", () => {
   if (!playing || !playbackFinished()) return;
   stopPlayback();
-  if (modelReady) setStatus("Modelo listo");
+  analyzeVisibleFrame();
 });
 
 video.addEventListener("error", () => {
@@ -257,10 +304,14 @@ playButton.addEventListener("click", () => {
   if (!video.src || !modelReady) return;
   if (playing) {
     stopPlayback();
-    if (modelReady) setStatus("Modelo listo");
+    analyzeVisibleFrame();
     return;
   }
-  if (playbackFinished() || video.ended) video.currentTime = 0;
+  if (playbackFinished() || video.ended) {
+    video.currentTime = 0;
+    resetPlantCounter(plantCounter);
+    updateTotalLabel();
+  }
   playing = true;
   const token = ++runId;
   video.play().catch(() => {
@@ -294,6 +345,11 @@ scrubber.addEventListener("change", async () => {
       setStatus(error instanceof Error ? error.message : "No se pudo analizar el cuadro.");
     }
   }
+});
+
+countLineInput.addEventListener("input", () => {
+  countLineY = Number(countLineInput.value);
+  draw();
 });
 
 window.addEventListener("resize", draw);

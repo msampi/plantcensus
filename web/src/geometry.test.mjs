@@ -5,6 +5,7 @@ import {
   SIZE,
   findPeaks,
   mergePoints,
+  fullFrameTile,
   sceneSize,
   tileOrigins,
   tileTensor,
@@ -17,6 +18,10 @@ test("a wide frame becomes overlapping horizontal tiles", () => {
     [0, 351, 420],
   );
   assert.equal(tiles.every((tile) => tile.top === 0 && tile.side === 540), true);
+});
+
+test("a wide frame fits one square with bars above and below", () => {
+  assert.deepEqual(fullFrameTile(960, 540), { left: 0, top: -210, side: 960 });
 });
 
 test("a square frame uses one tile", () => {

@@ -15,9 +15,9 @@ last_updated: 2026-12-09
 
 ## 1. Propósito
 
-PlantCensus es un prototipo experimental para detectar centros de plántulas de maíz en video. La interfaz actual es una página local: se adjunta un video, se reproduce de corrido y se marcan los centros del análisis más reciente.
+PlantCensus es un prototipo experimental para detectar centros de plántulas de maíz en video y acumular un conteo al cruzar una línea horizontal. La interfaz actual es una página local: se adjunta un video, se reproduce de corrido y se muestra un total de plantas contadas.
 
-No es una herramienta agronómica validada. El número que muestra es la cantidad de centros en ese cuadro, no la cantidad de plantas distintas de todo el video.
+No es una herramienta agronómica validada. El total experimental debe contrastarse con conteo manual en campo.
 
 ## 2. Estado real
 
@@ -28,7 +28,8 @@ No es una herramienta agronómica validada. El número que muestra es la cantida
 - Inferencia en el navegador con ONNX Runtime Web.
 - Modelo activo `web/public/models/maize_center_heatmap_v10.onnx`.
 - El mismo criterio de sectores solapados, umbral y fusión de picos que usaba el prototipo Android.
-- Reproducción continua. El video no se frena durante el análisis; las cruces se actualizan cuando cada análisis termina.
+- Reproducción continua. El video no se frena durante el análisis. Cada cuadro se analiza una sola vez y los puntos son exactamente los centros de ese análisis.
+- Línea de conteo horizontal ajustable y total acumulado por cruce de arriba a abajo (`web/src/counting.js`).
 - Scripts de preparación, entrenamiento y exportación en `src/`.
 
 ### Experimental o limitado
@@ -36,13 +37,13 @@ No es una herramienta agronómica validada. El número que muestra es la cantida
 - El modelo fue entrenado con centros de plántulas de maíz. No generaliza solo por cambiar de cultivo.
 - En la evaluación histórica del pipeline por sectores, sobre 20 imágenes retenidas, la precisión fue 0,5878, el recall 0,5918 y el F1 0,5898. Esas cifras no son validación de campo.
 - Omite plantas chicas, oscuras o poco contrastadas y puede marcar rastrojo o pasto.
-- La web no sigue una planta de un cuadro al siguiente y no calcula un total único.
+- El total por línea depende de que el modelo marque la planta arriba de la línea. El seguimiento tolera un análisis perdido y un salto largo hacia abajo; un centro que aparece por primera vez ya debajo de la línea no se cuenta.
 - Los datasets, las etiquetas y los checkpoints de PyTorch no están en Git.
 
 ### Planeado, no implementado
 
 - Aplicación React Native para Android e iOS reutilizando este ONNX y estas reglas de picos.
-- Conteo de plantas únicas a lo largo del video.
+- Conteo refinado con corredor lateral, historial y validación de campo (la web ya suma por cruce de línea).
 - Corrección manual de centros y reentrenamiento desde la web.
 - GPS, lotes, historial y exportación de recorridos.
 - Modelos validados para maíz u otros cultivos.
@@ -70,11 +71,11 @@ Salida: logits de un heatmap, forma `[1, 1, 384, 384]`. No es una caja ni una cl
 Parámetros de la web, tomados del pipeline móvil:
 
 - El cuadro se reduce para que su lado mayor no supere 960 px.
-- Se recorre en cuadrados solapados un 35 %.
+- El cuadro completo entra en una sola pasada de 384 px. Lo que sobra del lado corto queda en negro.
 - Un pico se conserva si su probabilidad es al menos 0,20 y es máximo local.
 - Dentro de un sector, picos a 9 px o menos se fusionan.
 - Entre sectores, picos a menos del 2,5 % del lado menor se fusionan.
-- Cada centro conservado se dibuja como una elipse chica.
+- Cada centro conservado se dibuja como un punto amarillo visible sobre el video.
 
 Arquitectura de entrenamiento: `lraspp_mobilenet_v3_large` de torchvision, una clase, gaussiana fija en el centro de cada planta. El script es `src/train_maize_center_heatmap.py`. La etiqueta histórica es `maize_center` o el centro de una caja `maize_seedling`. `uncertain_cluster` no es una planta.
 

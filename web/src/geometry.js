@@ -34,7 +34,17 @@ function pixel(data, width, x, y) {
   return [data[index], data[index + 1], data[index + 2]];
 }
 
+export function fullFrameTile(sceneWidth, sceneHeight) {
+  const side = Math.max(sceneWidth, sceneHeight);
+  return {
+    left: (sceneWidth - side) / 2,
+    top: (sceneHeight - side) / 2,
+    side,
+  };
+}
+
 function sampleBilinear(data, width, height, x, y) {
+  if (x < 0 || y < 0 || x > width - 1 || y > height - 1) return [0, 0, 0];
   const maxX = width - 1;
   const maxY = height - 1;
   const cx = Math.min(maxX, Math.max(0, x));

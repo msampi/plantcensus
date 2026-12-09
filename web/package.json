@@ -7,7 +7,7 @@
     "dev": "npm run prepare-ort && vite",
     "build": "npm run prepare-ort && vite build",
     "preview": "npm run prepare-ort && vite preview",
-    "test": "node --test src/geometry.test.mjs"
+    "test": "node --test src/geometry.test.mjs src/counting.test.mjs src/follow.test.mjs"
   },
   "dependencies": {
     "@fontsource/montserrat": "^5.3.1",

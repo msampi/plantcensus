@@ -12,7 +12,7 @@ npm install
 npm run dev
 ```
 
-Abrí la dirección que muestra Vite, adjuntá un video y pulsá **Reproducir y detectar**. El video avanza al ritmo del análisis y marca los centros que ve en cada cuadro. Ese número no es un conteo de plantas únicas a lo largo del video.
+Abrí la dirección que muestra Vite, adjuntá un video, ajustá la **línea de conteo** y pulsá **Reproducir y contar**. El total sube cuando un centro cruza la línea de arriba hacia abajo; los puntos amarillos ayudan a revisar el modelo.
 
 El modelo usado es `web/public/models/maize_center_heatmap_v10.onnx`.
 

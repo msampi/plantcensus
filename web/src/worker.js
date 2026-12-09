@@ -1,8 +1,9 @@
 import * as ort from "onnxruntime-web/wasm";
 
-import { findPeaks, mergePoints, peakToScene, tileOrigins, tileTensor } from "./geometry.js";
+import { findPeaks, fullFrameTile, mergePoints, peakToScene, tileTensor } from "./geometry.js";
 
-ort.env.wasm.numThreads = 1;
+const threads = self.crossOriginIsolated ? Math.min(4, self.navigator.hardwareConcurrency || 1) : 1;
+ort.env.wasm.numThreads = threads;
 ort.env.wasm.wasmPaths = `${self.location.origin}/ort/`;
 
 let session;
@@ -23,19 +24,19 @@ async function loadModel() {
 
 async function detect(data, width, height) {
   const pixels = new Uint8ClampedArray(data);
-  const points = [];
-  for (const tile of tileOrigins(width, height)) {
-    const tensor = new ort.Tensor("float32", tileTensor(pixels, width, height, tile), [1, 3, 384, 384]);
-    try {
-      const output = await session.run({ [inputName]: tensor });
-      const logits = output[outputName].data;
-      for (const peak of findPeaks(logits)) points.push(peakToScene(peak, tile));
-      output[outputName].dispose?.();
-    } finally {
-      tensor.dispose?.();
-    }
+  const tile = fullFrameTile(width, height);
+  const tensor = new ort.Tensor("float32", tileTensor(pixels, width, height, tile), [1, 3, 384, 384]);
+  try {
+    const output = await session.run({ [inputName]: tensor });
+    const logits = output[outputName].data;
+    const points = findPeaks(logits)
+      .map((peak) => peakToScene(peak, tile))
+      .filter((point) => point.x >= 0 && point.y >= 0 && point.x < width && point.y < height);
+    output[outputName].dispose?.();
+    return mergePoints(points, width, height);
+  } finally {
+    tensor.dispose?.();
   }
-  return mergePoints(points, width, height);
 }
 
 self.onmessage = async (event) => {
