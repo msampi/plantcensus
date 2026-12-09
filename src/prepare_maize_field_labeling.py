@@ -132,7 +132,7 @@ def main():
         for split in ("train", "validation", "test")
     }
     manifest = {
-        "schema": "sowmetry.maize_labeling.v1",
+        "schema": "plantcensus.maize_labeling.v1",
         "crop": "crop.maize",
         "classPolicy": {
             "maize_seedling": "Una caja ajustada por planta de maíz; incluir hojas y tallo visibles, sin suelo ni sombra.",

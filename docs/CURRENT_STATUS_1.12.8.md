@@ -1,4 +1,4 @@
-# Sowmetry 1.12.8 - Corredor de conteo ampliado
+# PlantCensus 1.12.8 - Corredor de conteo ampliado
 
 Fecha: **26 de agosto de 2026**.
 

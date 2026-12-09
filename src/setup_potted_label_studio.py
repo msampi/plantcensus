@@ -27,7 +27,7 @@ label_config = """<View>
 </View>"""
 
 project, created = Project.objects.get_or_create(
-    title="Sowmetry - Plantines en maceta",
+    title="PlantCensus - Plantines en maceta",
     defaults={
         "description": "Dataset experimental de laboratorio. Una caja por maceta con plantín; incluir maceta y hojas.",
         "organization": user.active_organization,

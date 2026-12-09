@@ -1,12 +1,12 @@
-# Publicación de Sowmetry en Google Play
+# Publicación de PlantCensus en Google Play
 
 ## Identidad de la aplicación
 
-- Nombre: `Sowmetry`
+- Nombre: `PlantCensus`
 - Paquete inmutable: `com.sowmetry.app`
 - Versión preparada: `1.22.0` (`versionCode 57`)
 - API objetivo: Android 16 / API 36
-- Artefacto: `Sowmetry-1.22.0-play.aab`
+- Artefacto: `PlantCensus-1.22.0-play.aab`
 
 ## Firma
 

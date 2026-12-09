@@ -1,21 +1,21 @@
-# Sowmetry - Memoria de visión del producto y aprendizajes históricos
+# PlantCensus - Memoria de visión del producto y aprendizajes históricos
 
 ```yaml
 document_type: product_memory
-status: canonical_sowmetry_synthesis
+status: canonical_plantcensus_synthesis
 idea_sources_reviewed:
   - "Visión Artificial aplicada al conteo de plantas v1.2"
   - "Visión Artificial aplicada al conteo de plantas v1.2 - edición original de 17 páginas con figuras"
   - "Forestal - Comentarios v01"
 source_period: 2017-2018
 source_role: "historical idea material only; not a specification or authority"
-reviewed_for: Sowmetry
+reviewed_for: PlantCensus
 review_date: 2026-08-24
 ```
 
 ## 1. Decisión central recuperada
 
-La entidad que Sowmetry debe localizar, contar y seguir es **la planta correcta del
+La entidad que PlantCensus debe localizar, contar y seguir es **la planta correcta del
 cultivo**, no su recipiente ni una región verde genérica.
 
 Las macetas fueron útiles para probar cámara, inferencia, cajas, IDs y medición, pero
@@ -148,7 +148,7 @@ Ideas que necesitan actualización:
 - Android primero continúa siendo razonable, pero la arquitectura debe separar dominio
   e inferencia para facilitar iOS.
 
-## 6. Modelo conceptual propuesto para Sowmetry
+## 6. Modelo conceptual propuesto para PlantCensus
 
 ```text
 Crop module
@@ -271,7 +271,7 @@ la intención, con estas reglas:
 
 ## 11. Criterio rector
 
-Sowmetry no debe limitarse a “encontrar verde”. Debe identificar **qué planta es**, en
+PlantCensus no debe limitarse a “encontrar verde”. Debe identificar **qué planta es**, en
 **qué surco está**, **si ya fue contada**, **qué separación tiene** y **con qué nivel de
 incertidumbre** se obtuvo el resultado.
 
@@ -292,7 +292,7 @@ Se propone excluir plantas que estén fuera de las zonas de surco y construir un
 búsqueda debe restringirse a una región agrícola válida.
 
 La implementación moderna no debe asumir que el suelo es uniforme. Rastrojo, humedad,
-huellas y sombras rompen esa condición. Sowmetry debería combinar:
+huellas y sombras rompen esa condición. PlantCensus debería combinar:
 
 - detección automática de ejes o bandas de surco;
 - selección/corrección manual cuando exista ambigüedad;
@@ -390,7 +390,7 @@ analizada, pero sus figuras permiten precisar varias ideas positivas.
 ### 13.1 Zonas de análisis con distinto propósito
 
 Las ilustraciones separan visualmente una franja longitudinal principal y sectores
-laterales o transversales. Sowmetry puede convertir esa idea en tres zonas explícitas:
+laterales o transversales. PlantCensus puede convertir esa idea en tres zonas explícitas:
 
 - **zona núcleo**: plantas válidas para conteo y espaciamiento;
 - **zona de transición**: observaciones conservadas para continuidad, pero todavía no

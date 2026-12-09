@@ -33,7 +33,7 @@ label_config = """<View>
 </View>"""
 
 project, created = Project.objects.get_or_create(
-    title="Sowmetry - Maíz de campo",
+    title="PlantCensus - Maíz de campo",
     defaults={
         "description": "Plantas de maíz en recorridos de campo; divisiones preservadas por sesión.",
         "organization": user.active_organization,

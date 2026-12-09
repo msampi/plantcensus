@@ -1,4 +1,4 @@
-Sowmetry dataset split
+PlantCensus dataset split
 Seed: 42
 Class: 0 = diente_de_leon
 

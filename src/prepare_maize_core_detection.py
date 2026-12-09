@@ -240,7 +240,7 @@ for split in ("train", "validation", "test"):
 (OUTPUT / "metadata.json").write_text(
     json.dumps(
         {
-            "source": "Sowmetry Label Studio project 3 confirmed annotations",
+            "source": "PlantCensus Label Studio project 3 confirmed annotations",
             "class": "maize_core",
             "split_policy": "all frames from the same source video stay in one split",
             "negative_policy": "only complete human-confirmed images with zero maize centres; no inferred crops",

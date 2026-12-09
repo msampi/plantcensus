@@ -10,5 +10,4 @@ Antes de analizar o modificar este proyecto:
 6. No presentar resultados experimentales como precisión agronómica validada.
 7. Actualizar la documentación si cambia el modelo de datos, arquitectura, flujo de recorrido, exportación o modelo de IA.
 
-Para cambios Android, la versión canónica está en `mobile/android/app/build.gradle`. Todo APK entregado debe compilarse y verificarse.
-
+La interfaz actual es `web/`. El modelo activo es `web/public/models/maize_center_heatmap_v10.onnx`. No queda una app Android en este repositorio.

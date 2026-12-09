@@ -1,4 +1,4 @@
-# Sowmetry 1.12.5 - Estado técnico y experimental
+# PlantCensus 1.12.5 - Estado técnico y experimental
 
 Fecha de corte: **25 de agosto de 2026**.
 
@@ -8,12 +8,12 @@ tarjeta del modelo ni constituye validación agronómica.
 
 ## Resultado actual
 
-Sowmetry ejecuta en Android, sin conexión, un detector experimental de centros
+PlantCensus ejecuta en Android, sin conexión, un detector experimental de centros
 de plantas de maíz. La aplicación muestra plantas visibles, asigna IDs
 temporales y acumula plantas únicas durante un recorrido.
 
 La versión canónica es Android **1.12.5**, `versionCode 38`. El APK de prueba es
-`releases/Sowmetry-v1.12.5-camera-motion.apk`.
+`releases/PlantCensus-v1.12.5-camera-motion.apk`.
 
 ## Modelo activo
 

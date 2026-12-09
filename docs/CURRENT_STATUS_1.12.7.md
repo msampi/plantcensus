@@ -1,4 +1,4 @@
-# Sowmetry 1.12.7 - Inicio manual y corredor de conteo
+# PlantCensus 1.12.7 - Inicio manual y corredor de conteo
 
 Fecha: **26 de agosto de 2026**.
 

@@ -1,60 +1,35 @@
-# Sowmetry
+# PlantCensus
 
-Aplicación móvil y plataforma de visión artificial para recorridos agrícolas,
-conteo experimental de plantas, georreferenciación e historial de campo.
+Prototipo experimental para detectar centros de plántulas de maíz en un video.
 
-> Repositorio privado y software propietario. Los resultados de los modelos
-> actuales son experimentales y no deben utilizarse como única base para
-> decisiones agronómicas.
+> Los resultados del modelo no están validados para decisiones agronómicas.
 
-## Empezar por la documentación
-
-- [Contexto canónico para IA](docs/AI_SYSTEM_CONTEXT.md)
-- [Guía humana del código](docs/CODE_GUIDE.md)
-- [Índice de documentación](docs/README.md)
-- [Licencias de terceros](docs/THIRD_PARTY_LICENSES.md)
-
-## Componentes versionados
-
-```text
-src/             Preparación, entrenamiento y exportación
-mobile/android/  Aplicación Android
-docs/            Documentación
-```
-
-Los modelos ONNX necesarios para compilar Android se conservan en
-`mobile/android/app/src/main/assets/`.
-
-## Material no versionado
-
-Por privacidad, licencia y tamaño, Git no incluye:
-
-- datasets, imágenes y videos de campo;
-- proyectos y bases de Label Studio;
-- checkpoints y resultados completos de entrenamiento;
-- APK y otros binarios de publicación;
-- entornos virtuales, cachés y credenciales.
-
-Estos elementos se administran fuera del repositorio y deben conservar su
-trazabilidad de origen, licencia, sesión de captura y versión.
-
-## Aplicación Android
+## Probar un video
 
 ```bash
-cd mobile/android
-./gradlew assembleDebug
+cd web
+npm install
+npm run dev
 ```
 
-La versión canónica está definida en `mobile/android/app/build.gradle`.
+Abrí la dirección que muestra Vite, adjuntá un video y pulsá **Reproducir y detectar**. El video avanza al ritmo del análisis y marca los centros que ve en cada cuadro. Ese número no es un conteo de plantas únicas a lo largo del video.
+
+El modelo usado es `web/public/models/maize_center_heatmap_v10.onnx`.
+
+## Qué hay en el repositorio
+
+```text
+web/    Visor local del video
+src/    Preparación, entrenamiento y exportación del modelo
+docs/   Contexto del sistema e historial del prototipo Android
+```
+
+Los datasets, videos, etiquetas y checkpoints de PyTorch no están versionados.
+
+## Entrenar de nuevo
+
+Los scripts de `src/` siguen disponibles. El entrenamiento del heatmap de centros está en `src/train_maize_center_heatmap.py` y la exportación ONNX en `src/export_maize_center_v10_onnx.py`. Hace falta el dataset local, que no está en Git.
 
 ## Estado
 
-Sowmetry continúa en etapa experimental. El funcionamiento offline es un
-requisito central. La sincronización con la plataforma web se implementará
-mediante una API versionada y una cola local idempotente.
-
-## Plataforma web
-
-La web, autenticación, API y PostgreSQL se desarrollan por separado en el
-repositorio privado `https://github.com/sowmetry-dev/sowmetry-web`.
-
+La interfaz actual es la web. La aplicación Android se retiró. Una app React Native para Android e iOS queda para cuando este conteo por cuadro esté revisado.

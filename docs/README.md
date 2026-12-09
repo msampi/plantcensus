@@ -1,17 +1,18 @@
-# Documentación de Sowmetry
+# Documentación de PlantCensus
 
-Estado documentado: **versión Android 1.13.0**.
+Estado actual: **visor web experimental** sobre el heatmap de centros de maíz V10.
 
-## Documentos principales
+## Documentos vigentes
 
-- [AI_SYSTEM_CONTEXT.md](AI_SYSTEM_CONTEXT.md): descripción estructurada y precisa para asistentes de IA, agentes de código y nuevos desarrolladores.
-- [CODE_GUIDE.md](CODE_GUIDE.md): explicación humana del producto, el código, los datos y el mantenimiento cotidiano.
-- [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md): dependencias, datasets y licencias de terceros conocidas.
-- [CURRENT_STATUS_1.13.0.md](CURRENT_STATUS_1.13.0.md): aprovechamiento vertical, estado compacto y herramientas secundarias.
+- [AI_SYSTEM_CONTEXT.md](AI_SYSTEM_CONTEXT.md): contexto para asistentes y desarrolladores.
+- [CODE_GUIDE.md](CODE_GUIDE.md): cómo está armada la web y cómo se reentrena el modelo.
+- [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md): licencias de terceros.
 
-## Regla de mantenimiento
+## Historial
 
-Cada versión que cambie el modelo de datos, el flujo de recorrido, el formato de exportación o el modelo de IA debe actualizar los dos documentos principales. La documentación debe distinguir siempre entre:
+`CURRENT_STATUS_*.md`, `PLAY_STORE_RELEASE.md` y `PRODUCT_VISION_LEGACY_INSIGHTS.md` describen el prototipo Android retirado y la dirección de producto. No describen la interfaz actual.
+
+Cada cambio de arquitectura, flujo de análisis o modelo debe actualizar los dos documentos vigentes y distinguir:
 
 1. Funciones implementadas y verificadas.
 2. Funciones experimentales.

@@ -1,4 +1,4 @@
-# Sowmetry 1.12.9 - Corredor cerrado y panel compacto
+# PlantCensus 1.12.9 - Corredor cerrado y panel compacto
 
 Fecha: **26 de agosto de 2026**.
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export the V10 maize-center heatmap for Android ONNX Runtime."""
+"""Export the V10 maize-center heatmap to ONNX."""
 
 from pathlib import Path
 

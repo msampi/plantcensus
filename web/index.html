@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PlantCensus</title>
+    <link rel="stylesheet" href="./src/styles.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <header class="top">
+        <span class="stamp" aria-hidden="true">PC</span>
+        <div class="titles">
+          <p class="brand">PlantCensus</p>
+          <h1>Revisión de un video</h1>
+        </div>
+        <p id="status">Cargando el modelo…</p>
+      </header>
+      <section class="toolbar">
+        <label class="file">
+          <input id="file" type="file" accept="video/*" />
+          <span>Abrir video</span>
+        </label>
+        <p class="lede">
+          El video avanza de a un paso. En cada paso se marca el centro que el modelo reconoce.
+        </p>
+      </section>
+      <section id="player" class="workspace" hidden>
+        <div class="stage">
+          <video id="video" playsinline></video>
+          <canvas id="overlay"></canvas>
+        </div>
+        <aside class="side">
+          <p class="count-line"><strong id="count">–</strong><span>en este cuadro</span></p>
+          <button id="play" type="button">Reproducir y detectar</button>
+          <label class="seek">
+            Posición
+            <input id="scrubber" type="range" min="0" max="0" step="0.1" value="0" />
+          </label>
+          <p id="clock">0:00.0 / 0:00.0</p>
+          <p id="timing"></p>
+        </aside>
+      </section>
+      <p class="note">
+        Resultado experimental. El número corresponde a este cuadro, no a plantas distintas en todo el video. El modelo se entrenó con plántulas de maíz y no está validado para decisiones agronómicas.
+      </p>
+    </div>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

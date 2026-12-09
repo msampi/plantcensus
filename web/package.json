@@ -1,0 +1,19 @@
+{
+  "name": "plantcensus-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare-ort": "node scripts/copy-ort.mjs",
+    "dev": "npm run prepare-ort && vite",
+    "build": "npm run prepare-ort && vite build",
+    "preview": "npm run prepare-ort && vite preview",
+    "test": "node --test src/geometry.test.mjs"
+  },
+  "dependencies": {
+    "@fontsource/montserrat": "^5.3.1",
+    "onnxruntime-web": "1.21.0"
+  },
+  "devDependencies": {
+    "vite": "^6.3.5"
+  }
+}

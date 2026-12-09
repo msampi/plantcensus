@@ -1,6 +1,6 @@
-# Contribuir a Sowmetry
+# Contribuir a PlantCensus
 
-Sowmetry es un proyecto privado y propietario. El acceso al repositorio no
+PlantCensus es un proyecto privado y propietario. El acceso al repositorio no
 autoriza redistribución ni uso fuera del proyecto.
 
 ## Flujo de trabajo

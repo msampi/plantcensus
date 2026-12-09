@@ -12,7 +12,7 @@ from users.models import User
 
 ROOT = Path("/home/alexander/Documents/Codex/plantvision")
 BATCH = ROOT / "dataset/maize_field_labeling/pending_review_20161228_152329"
-PROJECT_TITLE = "Sowmetry - Maíz de campo"
+PROJECT_TITLE = "PlantCensus - Maíz de campo"
 SESSION = "20161228_152329"
 
 user = User.objects.order_by("id").first()

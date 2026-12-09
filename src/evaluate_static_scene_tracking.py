@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Replay Sowmetry screen recordings and evaluate ground-plane tracking.
+"""Replay PlantCensus screen recordings and evaluate ground-plane tracking.
 
 This harness extracts the app's green detection boxes from recorded screens,
 estimates camera motion from background ORB features, projects box ground points

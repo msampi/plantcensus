@@ -1,4 +1,4 @@
-# Sowmetry 1.13.0 - Cámara prioritaria
+# PlantCensus 1.13.0 - Cámara prioritaria
 
 Fecha: **26 de agosto de 2026**.
 

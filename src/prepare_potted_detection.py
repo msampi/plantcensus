@@ -137,7 +137,7 @@ for split in ("train", "validation", "test"):
 (OUTPUT / "metadata.json").write_text(
     json.dumps(
         {
-            "source": "Sowmetry Label Studio project 2",
+            "source": "PlantCensus Label Studio project 2",
             "class": "seedling",
             "split_policy": "capture sequences separated by gaps over 10 seconds remain intact",
             "forced_train_policy": "DIAG_RETRAIN sequences are training-only; the complete diagnostic replay remains the independent field benchmark",
