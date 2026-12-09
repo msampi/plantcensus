@@ -83,3 +83,45 @@ test("dense row moving more than half the spacing does not swap plants", () => {
   const ys = mid.points.map((p) => Math.round(p.y)).sort((a, b) => a - b);
   assert.deepEqual(ys, [128, 218, 308, 398]);
 });
+
+test("time-centered smoothing preserves constant velocity with zero lag", () => {
+  const tl = createTrackTimeline(0);
+  // Uneven timestamps, exact constant velocity vx=100, vy=300
+  const times = [0.0, 0.04, 0.1, 0.15, 0.21];
+  for (const t of times) {
+    pushDetection(tl, {
+      time: t,
+      width: 960,
+      height: 540,
+      points: [{ x: 200 + 100 * t, y: 100 + 300 * t, score: 0.7 }],
+    });
+  }
+  const sampled = sampleTimeline(tl, 0.12);
+  assert.equal(sampled.points.length, 1);
+  assert.ok(Math.abs(sampled.points[0].x - 212) < 1e-4);
+  assert.ok(Math.abs(sampled.points[0].y - 136) < 1e-4);
+});
+
+test("time-centered smoothing damps small lateral jitter between analyses", () => {
+  const tl = createTrackTimeline(0);
+  // Alternating +-6px horizontal jitter around x=300 while moving smoothly down
+  const frames = [
+    { t: 0.0, x: 306, y: 100 },
+    { t: 0.05, x: 294, y: 120 },
+    { t: 0.1, x: 306, y: 140 },
+    { t: 0.15, x: 294, y: 160 },
+    { t: 0.2, x: 306, y: 180 },
+  ];
+  for (const frame of frames) {
+    pushDetection(tl, {
+      time: frame.t,
+      width: 960,
+      height: 540,
+      points: [{ x: frame.x, y: frame.y, score: 0.7 }],
+    });
+  }
+  const atMid = sampleTimeline(tl, 0.1);
+  // Raw sample was at x=306 (6px off); smoothed value must be much closer to 300
+  assert.ok(Math.abs(atMid.points[0].x - 300) < 2.5);
+  assert.ok(Math.abs(atMid.points[0].y - 140) < 0.5);
+});

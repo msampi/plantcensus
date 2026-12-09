@@ -32,7 +32,7 @@ Preparan la página y el canvas de dibujo sincronizado. Durante la reproducción
 
 ### `web/src/sync.js`
 
-Mantiene seguimientos persistentes con doble umbral (`0,20` para confirmar plantas nuevas y `0,10` para mantenerlas vivas), rellena huecos de 1 a 5 análisis perdidos interpolando entre detecciones reales y filtra destellos de un solo cuadro.
+Mantiene seguimientos persistentes con doble umbral (`0,20` para confirmar plantas nuevas y `0,10` para mantenerlas vivas), rellena huecos de 1 a 5 análisis perdidos, filtra destellos de un solo cuadro y aplica suavizado lineal centrado en el tiempo (`±0,13 s`) para amortiguar temblores chicos sin introducir retraso.
 
 ### `web/src/counting.js`
 

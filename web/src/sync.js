@@ -15,6 +15,8 @@ export const MAX_MISSES = 5;
 export const MAX_MISS_SECONDS = 0.34;
 const FADE_IN_SECONDS = 0.05;
 const FADE_OUT_SECONDS = 0.08;
+const SMOOTH_WINDOW_SECONDS = 0.13;
+const MAX_SMOOTH_OFFSET = 14;
 
 export function estimateConsensusShift(pointsA, pointsB, width, height) {
   if (!pointsA.length || !pointsB.length) return { dx: 0, dy: 0 };
@@ -185,12 +187,10 @@ export function pushDetection(timeline, detection, options = {}) {
 
   const matchedPositions = [];
   for (const match of allMatches) {
-    const { track, point, predX, predY, isHigh } = match;
+    const { track, point, isHigh } = match;
     const hadMisses = track.misses > 0;
-    // Suavizado ligero solo cuando viene sin huecos y muy cerca de la predicción
-    const blend = !hadMisses && Math.hypot(point.x - predX, point.y - predY) < 12 ? 0.78 : 1;
-    const x = point.x * blend + predX * (1 - blend);
-    const y = point.y * blend + predY * (1 - blend);
+    const x = point.x;
+    const y = point.y;
 
     if (hadMisses) {
       backfillMissedSamples(track, time, x, y);
@@ -268,7 +268,7 @@ export function pushDetection(timeline, detection, options = {}) {
   timeline.lastHighPoints = highPoints;
 }
 
-function interpolateTrackAt(samples, time) {
+function interpolateLinear(samples, time) {
   if (samples.length === 0) return null;
   if (time <= samples[0].time) {
     return { x: samples[0].x, y: samples[0].y };
@@ -290,6 +290,62 @@ function interpolateTrackAt(samples, time) {
     }
   }
   return { x: last.x, y: last.y };
+}
+
+/**
+ * Regresión lineal local centrada en `time` sobre una ventana ±SMOOTH_WINDOW_SECONDS.
+ * - Reproduce movimiento a velocidad constante con retraso 0.
+ * - Amortigua el temblor chico (izquierda/derecha/arriba/abajo) entre análisis.
+ * - Limita la desviación máxima respecto a la interpolación lineal por si hay un giro brusco.
+ */
+function interpolateTrackAt(samples, time) {
+  const raw = interpolateLinear(samples, time);
+  if (!raw || samples.length < 3) return raw;
+
+  let count = 0;
+  let hasBefore = false;
+  let hasAfter = false;
+  let W = 0;
+  let T = 0;
+  let T2 = 0;
+  let X = 0;
+  let TX = 0;
+  let Y = 0;
+  let TY = 0;
+
+  for (let i = 0; i < samples.length; i += 1) {
+    const sample = samples[i];
+    const dt = sample.time - time;
+    const dist = Math.abs(dt);
+    if (dist > SMOOTH_WINDOW_SECONDS) continue;
+    if (dt <= 0) hasBefore = true;
+    if (dt >= 0) hasAfter = true;
+    const norm = 1 - dist / SMOOTH_WINDOW_SECONDS;
+    const w = (0.1 + 0.9 * norm * norm) * (sample.observed ? 1 : 0.45);
+    W += w;
+    T += w * dt;
+    T2 += w * dt * dt;
+    X += w * sample.x;
+    TX += w * dt * sample.x;
+    Y += w * sample.y;
+    TY += w * dt * sample.y;
+    count += 1;
+  }
+
+  if (count < 3 || !hasBefore || !hasAfter) return raw;
+  const denom = W * T2 - T * T;
+  if (!(denom > 1e-9)) return raw;
+
+  const smoothX = (T2 * X - T * TX) / denom;
+  const smoothY = (T2 * Y - T * TY) / denom;
+  const dx = smoothX - raw.x;
+  const dy = smoothY - raw.y;
+  const offset = Math.hypot(dx, dy);
+  if (offset > MAX_SMOOTH_OFFSET) {
+    const scale = MAX_SMOOTH_OFFSET / offset;
+    return { x: raw.x + dx * scale, y: raw.y + dy * scale };
+  }
+  return { x: smoothX, y: smoothY };
 }
 
 export function sampleTimeline(timeline, time) {
