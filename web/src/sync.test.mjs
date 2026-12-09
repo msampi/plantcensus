@@ -1,90 +1,85 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { estimateConsensusShift, interpolateDetections, sampleDetections } from "./sync.js";
+import {
+  createTrackTimeline,
+  estimateConsensusShift,
+  pushDetection,
+  sampleTimeline,
+} from "./sync.js";
 
-test("interpolates linearly between two real detections", () => {
-  const d0 = { time: 1.0, width: 960, height: 540, points: [{ x: 100, y: 120 }] };
-  const d1 = { time: 1.2, width: 960, height: 540, points: [{ x: 108, y: 180 }] };
-  const mid = interpolateDetections(d0, d1, 1.1);
+test("confirmed track interpolates smoothly between two detections", () => {
+  const tl = createTrackTimeline(0);
+  pushDetection(tl, { time: 0.0, width: 960, height: 540, points: [{ x: 100, y: 120, score: 0.6 }] });
+  pushDetection(tl, { time: 0.2, width: 960, height: 540, points: [{ x: 108, y: 180, score: 0.6 }] });
+  const mid = sampleTimeline(tl, 0.1);
   assert.equal(mid.points.length, 1);
-  assert.ok(Math.abs(mid.points[0].x - 104) < 1e-6);
-  assert.ok(Math.abs(mid.points[0].y - 150) < 1e-6);
+  assert.ok(Math.abs(mid.points[0].x - 104) < 0.01);
+  assert.ok(Math.abs(mid.points[0].y - 150) < 0.01);
   assert.equal(mid.points[0].alpha, 1);
 });
 
+test("bridges missed analyses without flickering when the plant reappears", () => {
+  const tl = createTrackTimeline(0);
+  pushDetection(tl, { time: 0.0, width: 960, height: 540, points: [{ x: 300, y: 100, score: 0.5 }] });
+  pushDetection(tl, { time: 0.05, width: 960, height: 540, points: [{ x: 300, y: 130, score: 0.5 }] });
+  // Model misses the plant completely for two frames
+  pushDetection(tl, { time: 0.1, width: 960, height: 540, points: [] });
+  pushDetection(tl, { time: 0.15, width: 960, height: 540, points: [] });
+  // Plant reappears
+  pushDetection(tl, { time: 0.2, width: 960, height: 540, points: [{ x: 300, y: 220, score: 0.5 }] });
+
+  // Sampling right in the middle of the gap must stay at full opacity and on the true path!
+  const duringGap = sampleTimeline(tl, 0.125);
+  assert.equal(duringGap.points.length, 1);
+  assert.equal(duringGap.points[0].alpha, 1);
+  assert.ok(Math.abs(duringGap.points[0].y - 175) < 1);
+});
+
+test("keeps a confirmed track alive on low-confidence peaks (0.10..0.20)", () => {
+  const tl = createTrackTimeline(0);
+  pushDetection(tl, { time: 0.0, width: 960, height: 540, points: [{ x: 200, y: 100, score: 0.3 }] });
+  pushDetection(tl, { time: 0.05, width: 960, height: 540, points: [{ x: 200, y: 120, score: 0.3 }] });
+  // Score dips to 0.14 (below 0.20 threshold, above 0.10 keep threshold)
+  pushDetection(tl, { time: 0.1, width: 960, height: 540, points: [{ x: 200, y: 140, score: 0.14 }] });
+
+  const sampled = sampleTimeline(tl, 0.1);
+  assert.equal(sampled.points.length, 1);
+  assert.equal(sampled.points[0].alpha, 1);
+  assert.ok(Math.abs(sampled.points[0].y - 140) < 1);
+});
+
+test("suppresses single-frame weak noise flashes", () => {
+  const tl = createTrackTimeline(0);
+  pushDetection(tl, { time: 0.0, width: 960, height: 540, points: [] });
+  // Weak 1-frame false positive on dirt (0.24 < STRONG_CONFIDENCE)
+  pushDetection(tl, { time: 0.05, width: 960, height: 540, points: [{ x: 400, y: 250, score: 0.24 }] });
+  pushDetection(tl, { time: 0.1, width: 960, height: 540, points: [] });
+
+  const atFlash = sampleTimeline(tl, 0.05);
+  assert.equal(atFlash.points.length, 0);
+});
+
 test("dense row moving more than half the spacing does not swap plants", () => {
-  // Spacing between plants is 90px; camera moves 55px downward between analyses.
-  // Naive nearest-neighbor would match B(190) to A'(155) upward (-35px).
-  const d0 = {
-    time: 0.0,
-    width: 960,
-    height: 540,
-    points: [
-      { x: 300, y: 100 },
-      { x: 300, y: 190 },
-      { x: 300, y: 280 },
-      { x: 300, y: 370 },
-    ],
-  };
-  const d1 = {
-    time: 0.1,
-    width: 960,
-    height: 540,
-    points: [
-      { x: 300, y: 155 },
-      { x: 300, y: 245 },
-      { x: 300, y: 335 },
-      { x: 300, y: 425 },
-    ],
-  };
-  const shift = estimateConsensusShift(d0.points, d1.points, 960, 540);
+  const d0 = [
+    { x: 300, y: 100, score: 0.6 },
+    { x: 300, y: 190, score: 0.6 },
+    { x: 300, y: 280, score: 0.6 },
+    { x: 300, y: 370, score: 0.6 },
+  ];
+  const d1 = [
+    { x: 300, y: 155, score: 0.6 },
+    { x: 300, y: 245, score: 0.6 },
+    { x: 300, y: 335, score: 0.6 },
+    { x: 300, y: 425, score: 0.6 },
+  ];
+  const shift = estimateConsensusShift(d0, d1, 960, 540);
   assert.ok(Math.abs(shift.dy - 55) < 1);
 
-  const mid = interpolateDetections(d0, d1, 0.05);
-  const ys = mid.points.map((p) => p.y).sort((a, b) => a - b);
-  assert.deepEqual(
-    ys.map((y) => Math.round(y)),
-    [128, 218, 308, 398],
-  );
-});
-
-test("sampleDetections picks exact bracketing frames from timeline", () => {
-  const timeline = [
-    { time: 0.0, width: 960, height: 540, points: [{ x: 100, y: 100 }] },
-    { time: 0.1, width: 960, height: 540, points: [{ x: 100, y: 140 }] },
-    { time: 0.2, width: 960, height: 540, points: [{ x: 100, y: 180 }] },
-  ];
-  const atExact = sampleDetections(timeline, 0.1);
-  assert.equal(atExact.points[0].y, 140);
-
-  const atThreeQuarters = sampleDetections(timeline, 0.175);
-  assert.ok(Math.abs(atThreeQuarters.points[0].y - 170) < 1e-6);
-});
-
-test("newly entering plant fades in along consensus motion without jumping", () => {
-  const d0 = {
-    time: 0.0,
-    width: 960,
-    height: 540,
-    points: [
-      { x: 300, y: 200 },
-      { x: 300, y: 300 },
-    ],
-  };
-  const d1 = {
-    time: 0.1,
-    width: 960,
-    height: 540,
-    points: [
-      { x: 300, y: 60 },
-      { x: 300, y: 240 },
-      { x: 300, y: 340 },
-    ],
-  };
-  const mid = interpolateDetections(d0, d1, 0.05);
-  const entering = mid.points.find((p) => p.y < 100);
-  assert.ok(entering);
-  assert.ok(Math.abs(entering.y - 40) < 1);
-  assert.ok(Math.abs(entering.alpha - 0.5) < 1e-6);
+  const tl = createTrackTimeline(0);
+  pushDetection(tl, { time: 0.0, width: 960, height: 540, points: d0 });
+  pushDetection(tl, { time: 0.1, width: 960, height: 540, points: d1 });
+  const mid = sampleTimeline(tl, 0.05);
+  const ys = mid.points.map((p) => Math.round(p.y)).sort((a, b) => a - b);
+  assert.deepEqual(ys, [128, 218, 308, 398]);
 });

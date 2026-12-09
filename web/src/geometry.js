@@ -1,5 +1,6 @@
 export const SIZE = 384;
 export const CONFIDENCE = 0.2;
+export const KEEP_CONFIDENCE = 0.1;
 export const TILE_OVERLAP = 0.35;
 export const MERGE_RADIUS = 0.025;
 export const PEAK_RADIUS = 9;

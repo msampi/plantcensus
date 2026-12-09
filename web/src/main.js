@@ -2,8 +2,8 @@ import "@fontsource/montserrat/400.css";
 import "@fontsource/montserrat/600.css";
 import "@fontsource/montserrat/700.css";
 import { createPlantCounter, resetPlantCounter, stepPlantCounter } from "./counting.js";
-import { SIZE, letterboxRect, sceneSize } from "./geometry.js";
-import { sampleDetections } from "./sync.js";
+import { CONFIDENCE, SIZE, letterboxRect, sceneSize } from "./geometry.js";
+import { createTrackTimeline, pushDetection, resetTrackTimeline, sampleTimeline } from "./sync.js";
 
 const COUNTING_ENABLED = false;
 const MAX_BUFFERED_FRAMES = 75;
@@ -41,7 +41,7 @@ const plantCounter = createPlantCounter();
 let countLineY = Number(countLineInput.value);
 
 let frameBuffer = [];
-let detections = [];
+const trackTimeline = createTrackTimeline(0);
 let avgInferWallMs = 90;
 let warmupDone = false;
 let playStartTime = 0;
@@ -74,7 +74,16 @@ function updateClock(time = video.currentTime) {
 function desiredDelayMedia() {
   const rate = video.playbackRate || 1;
   const inferMedia = (avgInferWallMs / 1000) * rate;
-  return Math.min(0.85, Math.max(0.18 * rate, inferMedia * 2.3 + 0.04 * rate));
+  return Math.min(0.85, Math.max(0.24 * rate, inferMedia * 3.0 + 0.06 * rate));
+}
+
+function highConfidenceScene(result) {
+  if (!result) return null;
+  return {
+    width: result.width,
+    height: result.height,
+    points: result.points.filter((point) => (point.score ?? 1) >= CONFIDENCE),
+  };
 }
 
 function syncOverlaySize() {
@@ -219,18 +228,7 @@ function updateTotalLabel() {
 }
 
 function recordDetection(result) {
-  if (detections.length > 0 && result.time < detections[detections.length - 1].time - 0.05) {
-    detections = [];
-  }
-  detections.push({
-    time: result.time,
-    width: result.width,
-    height: result.height,
-    points: result.points,
-  });
-  if (detections.length > 40) {
-    detections.splice(0, detections.length - 40);
-  }
+  pushDetection(trackTimeline, result);
   if (result.elapsed > 0 && result.elapsed < 600) {
     avgInferWallMs = avgInferWallMs * 0.8 + result.elapsed * 0.2;
   }
@@ -241,7 +239,8 @@ function showResult(result, options = {}) {
   lastResult = result;
   if (COUNTING_ENABLED && options.countCrossings) {
     const lineY = countLineY * result.height;
-    stepPlantCounter(plantCounter, result.points, lineY, result.width, result.height);
+    const highPoints = result.points.filter((point) => (point.score ?? 1) >= CONFIDENCE);
+    stepPlantCounter(plantCounter, highPoints, lineY, result.width, result.height);
     updateTotalLabel();
   }
   if (playing) {
@@ -250,7 +249,7 @@ function showResult(result, options = {}) {
     timing.textContent = `Análisis ${Math.round(result.elapsed)} ms · búfer ${delayMs} ms`;
   } else {
     timing.textContent = `Marcas del segundo ${formatTime(result.time)} · ${Math.round(result.elapsed)} ms`;
-    draw(null, result);
+    draw(null, highConfidenceScene(result));
   }
 }
 
@@ -305,11 +304,11 @@ function stopPlayback() {
   renderToken += 1;
   cancelVideoFrameCapture();
   clearFrameBuffer();
-  detections = [];
+  resetTrackTimeline(trackTimeline, 0);
   displayedTime = null;
   video.pause();
   playButton.textContent = COUNTING_ENABLED ? "Reproducir y contar" : "Reproducir y detectar";
-  draw(null, lastResult);
+  draw(null, highConfidenceScene(lastResult));
 }
 
 function analyzeVisibleFrame() {
@@ -347,12 +346,6 @@ function pickBufferedFrame(targetTime) {
   return frameBuffer[0];
 }
 
-function pruneOldDetections(currentTime) {
-  while (detections.length > 2 && detections[1].time < currentTime - 0.5) {
-    detections.shift();
-  }
-}
-
 function startSyncedRender(token) {
   lastRafWall = performance.now();
   const hasVfc = typeof video.requestVideoFrameCallback === "function";
@@ -387,8 +380,7 @@ function startSyncedRender(token) {
 
     const frame = pickBufferedFrame(warmupDone || draining ? displayTime : playStartTime);
     if (frame) {
-      pruneOldDetections(frame.time);
-      const scene = sampleDetections(detections, frame.time) || lastResult;
+      const scene = sampleTimeline(trackTimeline, frame.time) || highConfidenceScene(lastResult);
       draw(frame.bitmap, scene);
       displayedTime = frame.time;
       updateClock(frame.time);
@@ -547,17 +539,21 @@ playButton.addEventListener("click", async () => {
   displayedTime = playStartTime;
   lastCapturedTime = -1;
   clearFrameBuffer();
-  detections = [];
+  resetTrackTimeline(trackTimeline, playStartTime);
   if (lastResult && Math.abs(lastResult.time - playStartTime) < 0.08) {
-    detections.push({
-      time: playStartTime,
-      width: lastResult.width,
-      height: lastResult.height,
-      points: lastResult.points,
-    });
+    pushDetection(
+      trackTimeline,
+      {
+        time: playStartTime,
+        width: lastResult.width,
+        height: lastResult.height,
+        points: lastResult.points,
+      },
+      { confirmImmediately: true },
+    );
   }
-  // Congelar visualmente el fotograma inicial en el canvas durante el breve precargado (~200 ms)
-  draw(video, lastResult);
+  // Congelar visualmente el fotograma inicial en el canvas durante el breve precargado (~240 ms)
+  draw(video, highConfidenceScene(lastResult));
 
   const token = ++runId;
   const rToken = ++renderToken;
@@ -600,12 +596,12 @@ scrubber.addEventListener("change", async () => {
 
 countLineInput.addEventListener("input", () => {
   countLineY = Number(countLineInput.value);
-  draw(null, lastResult);
+  draw(null, highConfidenceScene(lastResult));
 });
 
 window.addEventListener("resize", () => {
-  if (!playing) draw(null, lastResult);
+  if (!playing) draw(null, highConfidenceScene(lastResult));
 });
 new ResizeObserver(() => {
-  if (!playing) draw(null, lastResult);
+  if (!playing) draw(null, highConfidenceScene(lastResult));
 }).observe(video);

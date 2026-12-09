@@ -72,7 +72,7 @@ Parámetros de la web, tomados del pipeline móvil:
 
 - El cuadro se reduce para que su lado mayor no supere 960 px.
 - El cuadro completo entra en una sola pasada de 384 px. Lo que sobra del lado corto queda en negro.
-- Un pico se conserva si su probabilidad es al menos 0,20 y es máximo local.
+- Un pico se conserva en pausa si su probabilidad es al menos 0,20 y es máximo local. Durante la reproducción el worker extrae desde 0,10 para que `web/src/sync.js` mantenga vivas las plantas ya confirmadas sin parpadeo (doble umbral estilo ByteTrack).
 - Dentro de un sector, picos a 9 px o menos se fusionan.
 - Entre sectores, picos a menos del 2,5 % del lado menor se fusionan.
 - Cada centro conservado se dibuja como un punto amarillo visible sobre el video.

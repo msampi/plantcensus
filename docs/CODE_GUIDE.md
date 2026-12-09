@@ -32,7 +32,7 @@ Preparan la página y el canvas de dibujo sincronizado. Durante la reproducción
 
 ### `web/src/sync.js`
 
-Interpola centros entre dos análisis reales (`d0 <= t <= d1`) usando el desplazamiento dominante del cuadro para evitar intercambiar plantas vecinas en surcos densos.
+Mantiene seguimientos persistentes con doble umbral (`0,20` para confirmar plantas nuevas y `0,10` para mantenerlas vivas), rellena huecos de 1 a 5 análisis perdidos interpolando entre detecciones reales y filtra destellos de un solo cuadro.
 
 ### `web/src/counting.js`
 

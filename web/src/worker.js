@@ -1,6 +1,7 @@
 import * as ort from "onnxruntime-web/wasm";
 
 import {
+  KEEP_CONFIDENCE,
   SIZE,
   findPeaks,
   fullFrameTile,
@@ -54,7 +55,7 @@ async function detect(data, width, height, rect) {
     const output = await session.run({ [inputName]: tensor });
     const logits = output[outputName].data;
     const points = [];
-    for (const peak of findPeaks(logits)) {
+    for (const peak of findPeaks(logits, KEEP_CONFIDENCE)) {
       const point = mapPeak(peak);
       if (point) points.push(point);
     }
