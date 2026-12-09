@@ -100,19 +100,24 @@ function syncOverlaySize() {
 
 function paintPoints(scene, ratio) {
   if (!scene || !scene.points || scene.points.length === 0) return;
-  const radius = Math.max(5 * ratio, Math.min(overlay.width, overlay.height) * 0.01);
-  overlayContext.lineWidth = Math.max(1.5 * ratio, radius * 0.4);
+  const side = Math.max(28 * ratio, Math.min(overlay.width, overlay.height) * 0.09);
+  const half = side / 2;
+  const corner = Math.max(3 * ratio, side * 0.12);
   for (const point of scene.points) {
     const x = (point.x / scene.width) * overlay.width;
     const y = (point.y / scene.height) * overlay.height;
+    const left = x - half;
+    const top = y - half;
     const alpha = point.alpha ?? 1;
     overlayContext.save();
     overlayContext.globalAlpha = alpha;
     overlayContext.beginPath();
-    overlayContext.arc(x, y, radius, 0, Math.PI * 2);
-    overlayContext.fillStyle = "#ffd84a";
-    overlayContext.fill();
-    overlayContext.strokeStyle = "rgba(24, 18, 0, 0.65)";
+    overlayContext.roundRect(left, top, side, side, corner);
+    overlayContext.lineWidth = 4.4 * ratio;
+    overlayContext.strokeStyle = "rgba(24, 18, 0, 0.68)";
+    overlayContext.stroke();
+    overlayContext.lineWidth = 2.4 * ratio;
+    overlayContext.strokeStyle = "#ffd84a";
     overlayContext.stroke();
     overlayContext.restore();
   }
