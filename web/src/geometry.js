@@ -43,6 +43,43 @@ export function fullFrameTile(sceneWidth, sceneHeight) {
   };
 }
 
+export function letterboxRect(sourceWidth, sourceHeight, size = SIZE) {
+  const scale = size / Math.max(1, sourceWidth, sourceHeight);
+  const width = Math.max(1, Math.round(sourceWidth * scale));
+  const height = Math.max(1, Math.round(sourceHeight * scale));
+  return {
+    x: Math.floor((size - width) / 2),
+    y: Math.floor((size - height) / 2),
+    width,
+    height,
+  };
+}
+
+export function rgbaToTensor(rgba, size = SIZE) {
+  const plane = size * size;
+  const input = new Float32Array(3 * plane);
+  const inv = 1 / 255;
+  for (let i = 0, p = 0; i < plane; i += 1, p += 4) {
+    input[i] = rgba[p] * inv;
+    input[plane + i] = rgba[p + 1] * inv;
+    input[2 * plane + i] = rgba[p + 2] * inv;
+  }
+  return input;
+}
+
+export function letterboxPeakToScene(peak, rect, sceneWidth, sceneHeight) {
+  const localX = peak.x - rect.x;
+  const localY = peak.y - rect.y;
+  if (localX < 0 || localY < 0 || localX >= rect.width || localY >= rect.height) {
+    return null;
+  }
+  return {
+    x: ((localX + 0.5) / rect.width) * sceneWidth,
+    y: ((localY + 0.5) / rect.height) * sceneHeight,
+    score: peak.score,
+  };
+}
+
 function sampleBilinear(data, width, height, x, y) {
   if (x < 0 || y < 0 || x > width - 1 || y > height - 1) return [0, 0, 0];
   const maxX = width - 1;

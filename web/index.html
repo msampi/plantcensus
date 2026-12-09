@@ -22,7 +22,7 @@
           <span>Abrir video</span>
         </label>
         <p class="lede">
-          El video se reproduce de corrido. El punto se queda quieto si el centro solo tiembla, y se mueve cuando la planta avanza.
+          El video se reproduce fluido con un breve búfer sincronizado: cada punto se interpola entre dos análisis reales del modelo.
         </p>
       </section>
       <section id="player" class="workspace" hidden>
@@ -40,8 +40,8 @@
           <label class="seek">
             Velocidad
             <select id="speed">
-              <option value="0.5" selected>Lenta</option>
-              <option value="1">Normal</option>
+              <option value="1" selected>Normal</option>
+              <option value="0.5">Lenta</option>
             </select>
           </label>
           <label class="seek">

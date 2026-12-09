@@ -12,7 +12,7 @@ npm install
 npm run dev
 ```
 
-Abrí la dirección que muestra Vite, adjuntá un video, ajustá la **línea de conteo** y pulsá **Reproducir y contar**. El total sube cuando un centro cruza la línea de arriba hacia abajo; los puntos amarillos ayudan a revisar el modelo.
+Abrí la dirección que muestra Vite, adjuntá un video y pulsá **Reproducir y detectar**. El video corre fluido con un breve búfer sincronizado para que cada punto amarillo coincida con el fotograma mostrado mediante interpolación entre análisis reales.
 
 El modelo usado es `web/public/models/maize_center_heatmap_v10.onnx`.
 

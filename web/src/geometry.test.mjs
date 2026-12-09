@@ -6,6 +6,9 @@ import {
   findPeaks,
   mergePoints,
   fullFrameTile,
+  letterboxPeakToScene,
+  letterboxRect,
+  rgbaToTensor,
   sceneSize,
   tileOrigins,
   tileTensor,
@@ -22,6 +25,28 @@ test("a wide frame becomes overlapping horizontal tiles", () => {
 
 test("a wide frame fits one square with bars above and below", () => {
   assert.deepEqual(fullFrameTile(960, 540), { left: 0, top: -210, side: 960 });
+});
+
+test("letterbox rect centers a 16:9 frame inside 384x384 and maps peaks back", () => {
+  const rect = letterboxRect(1920, 1080);
+  assert.deepEqual(rect, { x: 0, y: 84, width: 384, height: 216 });
+  assert.equal(letterboxPeakToScene({ x: 100, y: 20, score: 0.9 }, rect, 960, 540), null);
+  const center = letterboxPeakToScene({ x: 191.5, y: 84 + 107.5, score: 0.9 }, rect, 960, 540);
+  assert.ok(center);
+  assert.ok(Math.abs(center.x - 480) < 0.01);
+  assert.ok(Math.abs(center.y - 270) < 0.01);
+});
+
+test("rgbaToTensor converts flat RGBA pixels into channel-first float32", () => {
+  const rgba = new Uint8ClampedArray(2 * 2 * 4);
+  rgba[0] = 255;
+  rgba[1] = 128;
+  rgba[2] = 0;
+  const tensor = rgbaToTensor(rgba, 2);
+  assert.equal(tensor.length, 12);
+  assert.ok(Math.abs(tensor[0] - 1) < 1e-6);
+  assert.ok(Math.abs(tensor[4] - 128 / 255) < 1e-6);
+  assert.equal(tensor[8], 0);
 });
 
 test("a square frame uses one tile", () => {

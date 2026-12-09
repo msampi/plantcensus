@@ -7,7 +7,7 @@ Interfaz actual: **visor web local**. Modelo activo: **heatmap de centros de ma�
 1. Adjuntar un video desde el disco.
 2. Cargar `maize_center_heatmap_v10.onnx` en el navegador.
 3. Analizar el cuadro visible y dibujar un centro por cada pico aceptado.
-4. Reproducir el video de corrido, a velocidad normal o lenta. El modelo mira cada cuadro completo una sola vez. Un punto no se mueve si el centro nuevo está cerca; solo avanza cuando la planta se desplazó de verdad.
+4. Reproducir el video fluido con un búfer sincronizado (~200–350 ms de retardo). Cada fotograma se dibuja en pantalla junto con los puntos interpolados entre dos análisis reales del modelo (el anterior y el siguiente), sin adivinar hacia el futuro.
 5. El conteo por línea existe en `web/src/counting.js`, pero está oculto en la página (`COUNTING_ENABLED` en `main.js`). En pantalla solo se ven los centros del último análisis.
 
 El total depende del modelo y de un seguimiento simple entre análisis; conviene contrastarlo con un conteo manual.
@@ -28,11 +28,11 @@ npm run dev
 
 ### `web/index.html`, `web/src/main.js` y `web/src/styles.css`
 
-Preparan la página y el overlay de puntos. Durante la reproducción el video sigue a velocidad normal. Si el centro nuevo cae cerca del punto, el punto se queda. Si la planta se movió, el punto va a ese centro. Al pausar, se muestra el centro exacto de ese cuadro.
+Preparan la página y el canvas de dibujo sincronizado. Durante la reproducción, los fotogramas decodificados entran en un búfer corto (`ImageBitmap`) y se pintan en pantalla con ~200–350 ms de retardo junto con los puntos interpolados para ese instante exacto. Al pausar, el video vuelve al instante exacto que se veía en pantalla y se analiza ese cuadro.
 
-### `web/src/motion.js`
+### `web/src/sync.js`
 
-Compara cada centro con el punto anterior. Ignora el temblor corto y conserva el movimiento cuando el desplazamiento es mayor.
+Interpola centros entre dos análisis reales (`d0 <= t <= d1`) usando el desplazamiento dominante del cuadro para evitar intercambiar plantas vecinas en surcos densos.
 
 ### `web/src/counting.js`
 
@@ -40,7 +40,7 @@ Asocia centros entre análisis y suma uno al total cuando un seguimiento que est
 
 ### `web/src/worker.js`
 
-Carga ONNX Runtime Web y el modelo. Analiza el cuadro completo en una sola pasada y devuelve los centros. Con la página aislada usa hasta cuatro hilos de WASM.
+Carga ONNX Runtime Web y el modelo. Recibe el cuadro ya escalado en `384 × 384` (con bandas negras en el lado corto), arma el tensor RGB directo y devuelve los centros. Con la página aislada usa hasta cuatro hilos de WASM.
 
 ### `web/src/geometry.js`
 

@@ -2,16 +2,18 @@ import "@fontsource/montserrat/400.css";
 import "@fontsource/montserrat/600.css";
 import "@fontsource/montserrat/700.css";
 import { createPlantCounter, resetPlantCounter, stepPlantCounter } from "./counting.js";
-import { sceneSize } from "./geometry.js";
-import { stabilize } from "./motion.js";
+import { SIZE, letterboxRect, sceneSize } from "./geometry.js";
+import { sampleDetections } from "./sync.js";
 
 const COUNTING_ENABLED = false;
+const MAX_BUFFERED_FRAMES = 75;
 
 const fileInput = document.querySelector("#file");
 const status = document.querySelector("#status");
 const player = document.querySelector("#player");
 const video = document.querySelector("#video");
 const overlay = document.querySelector("#overlay");
+const overlayContext = overlay.getContext("2d");
 const totalCount = document.querySelector("#total-count");
 const timing = document.querySelector("#timing");
 const playButton = document.querySelector("#play");
@@ -22,10 +24,13 @@ const clock = document.querySelector("#clock");
 
 const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
 const capture = document.createElement("canvas");
+capture.width = SIZE;
+capture.height = SIZE;
 const captureContext = capture.getContext("2d", { willReadFrequently: true });
 
 let modelReady = false;
 let playing = false;
+let draining = false;
 let runId = 0;
 let clip = 0;
 let objectUrl = "";
@@ -34,7 +39,18 @@ const pending = new Map();
 let nextId = 0;
 const plantCounter = createPlantCounter();
 let countLineY = Number(countLineInput.value);
-let glideToken = 0;
+
+let frameBuffer = [];
+let detections = [];
+let avgInferWallMs = 90;
+let warmupDone = false;
+let playStartTime = 0;
+let displayTime = 0;
+let displayedTime = null;
+let lastRafWall = 0;
+let lastCapturedTime = -1;
+let renderToken = 0;
+let vfcId = null;
 
 function setStatus(text) {
   status.textContent = text;
@@ -48,60 +64,136 @@ function formatTime(seconds) {
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}.${tenths}`;
 }
 
-function updateClock() {
-  clock.textContent = `${formatTime(video.currentTime)} / ${formatTime(video.duration)}`;
+function updateClock(time = video.currentTime) {
+  clock.textContent = `${formatTime(time)} / ${formatTime(video.duration)}`;
   if (!scrubber.matches(":active") && Number.isFinite(video.duration)) {
-    scrubber.value = String(video.currentTime);
+    scrubber.value = String(time);
   }
 }
 
-function draw() {
+function desiredDelayMedia() {
+  const rate = video.playbackRate || 1;
+  const inferMedia = (avgInferWallMs / 1000) * rate;
+  return Math.min(0.85, Math.max(0.18 * rate, inferMedia * 2.3 + 0.04 * rate));
+}
+
+function syncOverlaySize() {
   const bounds = video.getBoundingClientRect();
   const ratio = window.devicePixelRatio || 1;
-  overlay.width = Math.max(1, Math.round(bounds.width * ratio));
-  overlay.height = Math.max(1, Math.round(bounds.height * ratio));
-  const context = overlay.getContext("2d");
-  context.clearRect(0, 0, overlay.width, overlay.height);
-  if (COUNTING_ENABLED) {
-    const linePx = countLineY * overlay.height;
-    const dash = 8 * ratio;
-    context.save();
-    context.strokeStyle = "rgba(255, 90, 120, 0.95)";
-    context.lineWidth = Math.max(2 * ratio, 2);
-    context.setLineDash([dash, dash * 0.75]);
-    context.beginPath();
-    context.moveTo(0, linePx);
-    context.lineTo(overlay.width, linePx);
-    context.stroke();
-    context.restore();
+  const width = Math.max(1, Math.round(bounds.width * ratio));
+  const height = Math.max(1, Math.round(bounds.height * ratio));
+  if (overlay.width !== width || overlay.height !== height) {
+    overlay.width = width;
+    overlay.height = height;
   }
-  if (!lastResult || lastResult.points.length === 0) return;
-  const ahead = playing ? Math.min(0.4, Math.max(0, video.currentTime - lastResult.time)) : 0;
-  const points = lastResult.points.map((point) => ({
-    x: point.x + (point.vx || 0) * ahead,
-    y: point.y + (point.vy || 0) * ahead,
-  }));
+  return ratio;
+}
+
+function paintPoints(scene, ratio) {
+  if (!scene || !scene.points || scene.points.length === 0) return;
   const radius = Math.max(5 * ratio, Math.min(overlay.width, overlay.height) * 0.01);
-  context.lineWidth = Math.max(1.5 * ratio, radius * 0.4);
-  for (const point of points) {
-    const x = (point.x / lastResult.width) * overlay.width;
-    const y = (point.y / lastResult.height) * overlay.height;
-    context.beginPath();
-    context.arc(x, y, radius, 0, Math.PI * 2);
-    context.fillStyle = "#ffd84a";
-    context.fill();
-    context.strokeStyle = "rgba(24, 18, 0, 0.65)";
-    context.stroke();
+  overlayContext.lineWidth = Math.max(1.5 * ratio, radius * 0.4);
+  for (const point of scene.points) {
+    const x = (point.x / scene.width) * overlay.width;
+    const y = (point.y / scene.height) * overlay.height;
+    const alpha = point.alpha ?? 1;
+    overlayContext.save();
+    overlayContext.globalAlpha = alpha;
+    overlayContext.beginPath();
+    overlayContext.arc(x, y, radius, 0, Math.PI * 2);
+    overlayContext.fillStyle = "#ffd84a";
+    overlayContext.fill();
+    overlayContext.strokeStyle = "rgba(24, 18, 0, 0.65)";
+    overlayContext.stroke();
+    overlayContext.restore();
   }
+}
+
+function paintCountLine(ratio) {
+  if (!COUNTING_ENABLED) return;
+  const linePx = countLineY * overlay.height;
+  const dash = 8 * ratio;
+  overlayContext.save();
+  overlayContext.strokeStyle = "rgba(255, 90, 120, 0.95)";
+  overlayContext.lineWidth = Math.max(2 * ratio, 2);
+  overlayContext.setLineDash([dash, dash * 0.75]);
+  overlayContext.beginPath();
+  overlayContext.moveTo(0, linePx);
+  overlayContext.lineTo(overlay.width, linePx);
+  overlayContext.stroke();
+  overlayContext.restore();
+}
+
+function draw(background = null, scene = lastResult) {
+  const ratio = syncOverlaySize();
+  overlayContext.clearRect(0, 0, overlay.width, overlay.height);
+  if (background) {
+    overlayContext.drawImage(background, 0, 0, overlay.width, overlay.height);
+  }
+  paintCountLine(ratio);
+  paintPoints(scene, ratio);
+}
+
+function clearFrameBuffer() {
+  for (const entry of frameBuffer) {
+    entry.bitmap.close?.();
+  }
+  frameBuffer = [];
+}
+
+function pushBufferedFrame(time, bitmap) {
+  if (frameBuffer.length > 0 && time <= frameBuffer[frameBuffer.length - 1].time + 0.002) {
+    bitmap.close?.();
+    return;
+  }
+  frameBuffer.push({ time, bitmap });
+  while (frameBuffer.length > MAX_BUFFERED_FRAMES) {
+    const oldest = frameBuffer.shift();
+    oldest?.bitmap.close?.();
+  }
+}
+
+function snapshotVideoFrame(token, mediaTime) {
+  if (video.readyState < 2 || !video.videoWidth) return;
+  if (Math.abs(mediaTime - lastCapturedTime) < 0.004) return;
+  lastCapturedTime = mediaTime;
+  createImageBitmap(video)
+    .then((bitmap) => {
+      if (token !== renderToken || !playing) {
+        bitmap.close?.();
+        return;
+      }
+      pushBufferedFrame(mediaTime, bitmap);
+    })
+    .catch(() => {});
+}
+
+function scheduleVideoFrameCapture(token) {
+  if (typeof video.requestVideoFrameCallback !== "function") return;
+  const onFrame = (_now, metadata) => {
+    if (token !== renderToken || !playing || draining) return;
+    snapshotVideoFrame(token, metadata.mediaTime);
+    vfcId = video.requestVideoFrameCallback(onFrame);
+  };
+  vfcId = video.requestVideoFrameCallback(onFrame);
+}
+
+function cancelVideoFrameCapture() {
+  if (vfcId !== null && typeof video.cancelVideoFrameCallback === "function") {
+    video.cancelVideoFrameCallback(vfcId);
+  }
+  vfcId = null;
 }
 
 function analyzeCurrentFrame() {
   if (!modelReady || video.readyState < 2) return Promise.reject(new Error("El video todavía no está listo."));
   const { width, height } = sceneSize(video.videoWidth, video.videoHeight);
-  capture.width = width;
-  capture.height = height;
-  captureContext.drawImage(video, 0, 0, width, height);
-  const frame = captureContext.getImageData(0, 0, width, height);
+  const rect = letterboxRect(width, height, SIZE);
+  captureContext.fillStyle = "#000";
+  captureContext.fillRect(0, 0, SIZE, SIZE);
+  captureContext.drawImage(video, rect.x, rect.y, rect.width, rect.height);
+  const frameTime = video.currentTime;
+  const frame = captureContext.getImageData(0, 0, SIZE, SIZE);
   const id = ++nextId;
   const requestClip = clip;
   return new Promise((resolve, reject) => {
@@ -111,9 +203,10 @@ function analyzeCurrentFrame() {
         type: "frame",
         id,
         clip: requestClip,
-        time: video.currentTime,
+        time: frameTime,
         width,
         height,
+        rect,
         buffer: frame.data.buffer,
       },
       [frame.data.buffer],
@@ -125,41 +218,40 @@ function updateTotalLabel() {
   totalCount.textContent = String(plantCounter.total);
 }
 
-function stopGlide() {
-  glideToken += 1;
-}
-
-function startGlide() {
-  const token = ++glideToken;
-  const tick = () => {
-    if (token !== glideToken || !playing) return;
-    draw();
-    requestAnimationFrame(tick);
-  };
-  requestAnimationFrame(tick);
+function recordDetection(result) {
+  if (detections.length > 0 && result.time < detections[detections.length - 1].time - 0.05) {
+    detections = [];
+  }
+  detections.push({
+    time: result.time,
+    width: result.width,
+    height: result.height,
+    points: result.points,
+  });
+  if (detections.length > 40) {
+    detections.splice(0, detections.length - 40);
+  }
+  if (result.elapsed > 0 && result.elapsed < 600) {
+    avgInferWallMs = avgInferWallMs * 0.8 + result.elapsed * 0.2;
+  }
 }
 
 function showResult(result, options = {}) {
   if (result.clip !== clip) return;
-  if (playing && lastResult) {
-    const dt = result.time - lastResult.time;
-    const ahead = Math.min(0.4, Math.max(0, dt));
-    const previous = lastResult.points.map((point) => ({
-      x: point.x + (point.vx || 0) * ahead,
-      y: point.y + (point.vy || 0) * ahead,
-    }));
-    result.points = stabilize(previous, result.points, dt, result.width, result.height);
-  } else {
-    result.points = result.points.map((point) => ({ ...point, vx: 0, vy: 0 }));
-  }
   lastResult = result;
   if (COUNTING_ENABLED && options.countCrossings) {
     const lineY = countLineY * result.height;
     stepPlantCounter(plantCounter, result.points, lineY, result.width, result.height);
     updateTotalLabel();
   }
-  timing.textContent = `Marcas del segundo ${formatTime(result.time)} · ${Math.round(result.elapsed)} ms`;
-  draw();
+  if (playing) {
+    recordDetection(result);
+    const delayMs = Math.round((desiredDelayMedia() / (video.playbackRate || 1)) * 1000);
+    timing.textContent = `Análisis ${Math.round(result.elapsed)} ms · búfer ${delayMs} ms`;
+  } else {
+    timing.textContent = `Marcas del segundo ${formatTime(result.time)} · ${Math.round(result.elapsed)} ms`;
+    draw(null, result);
+  }
 }
 
 function seek(time) {
@@ -208,11 +300,16 @@ function playbackFinished() {
 
 function stopPlayback() {
   playing = false;
+  draining = false;
   runId += 1;
-  stopGlide();
+  renderToken += 1;
+  cancelVideoFrameCapture();
+  clearFrameBuffer();
+  detections = [];
+  displayedTime = null;
   video.pause();
   playButton.textContent = COUNTING_ENABLED ? "Reproducir y contar" : "Reproducir y detectar";
-  draw();
+  draw(null, lastResult);
 }
 
 function analyzeVisibleFrame() {
@@ -234,15 +331,101 @@ function analyzeVisibleFrame() {
     });
 }
 
+function pickBufferedFrame(targetTime) {
+  if (frameBuffer.length === 0) return null;
+  let chosenIndex = 0;
+  for (let i = 0; i < frameBuffer.length; i += 1) {
+    if (frameBuffer[i].time <= targetTime) chosenIndex = i;
+    else break;
+  }
+  // Liberar fotogramas ya mostrados (dejando solo el elegido y los futuros)
+  while (chosenIndex > 0) {
+    const old = frameBuffer.shift();
+    old?.bitmap.close?.();
+    chosenIndex -= 1;
+  }
+  return frameBuffer[0];
+}
+
+function pruneOldDetections(currentTime) {
+  while (detections.length > 2 && detections[1].time < currentTime - 0.5) {
+    detections.shift();
+  }
+}
+
+function startSyncedRender(token) {
+  lastRafWall = performance.now();
+  const hasVfc = typeof video.requestVideoFrameCallback === "function";
+  if (hasVfc) scheduleVideoFrameCapture(token);
+
+  const tick = (now) => {
+    if (token !== renderToken || !playing) return;
+    const dtWall = Math.min(0.1, Math.max(0, (now - lastRafWall) / 1000));
+    lastRafWall = now;
+    const rate = video.playbackRate || 1;
+
+    if (!hasVfc && !draining && !video.paused && !video.ended) {
+      snapshotVideoFrame(token, video.currentTime);
+    }
+
+    const delay = desiredDelayMedia();
+    if (!draining) {
+      const target = video.currentTime - delay;
+      if (!warmupDone) {
+        if (target >= playStartTime && frameBuffer.length > 0) {
+          warmupDone = true;
+          displayTime = playStartTime;
+        }
+      } else {
+        const natural = displayTime + dtWall * rate;
+        const blended = natural + (target - natural) * 0.15;
+        displayTime = Math.min(video.currentTime, Math.max(displayTime, blended));
+      }
+    } else {
+      displayTime += dtWall * rate;
+    }
+
+    const frame = pickBufferedFrame(warmupDone || draining ? displayTime : playStartTime);
+    if (frame) {
+      pruneOldDetections(frame.time);
+      const scene = sampleDetections(detections, frame.time) || lastResult;
+      draw(frame.bitmap, scene);
+      displayedTime = frame.time;
+      updateClock(frame.time);
+    }
+
+    if (draining) {
+      const lastBuffered = frameBuffer[frameBuffer.length - 1];
+      if (!lastBuffered || displayTime >= lastBuffered.time - 0.005) {
+        stopPlayback();
+        analyzeVisibleFrame();
+        return;
+      }
+    }
+
+    requestAnimationFrame(tick);
+  };
+
+  requestAnimationFrame(tick);
+}
+
 async function playbackLoop(token) {
   playButton.textContent = "Pausar";
   setStatus("Reproduciendo");
-  while (playing && token === runId) {
+  let lastAnalyzedTime = -1;
+  while (playing && !draining && token === runId) {
     try {
       await whenFrameAvailable();
-      if (!playing || token !== runId) return;
+      if (!playing || draining || token !== runId) return;
       if (playbackFinished()) break;
-      showResult(await analyzeCurrentFrame(), { countCrossings: true });
+      if (Math.abs(video.currentTime - lastAnalyzedTime) < 0.005) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        continue;
+      }
+      lastAnalyzedTime = video.currentTime;
+      const result = await analyzeCurrentFrame();
+      if (!playing || token !== runId) return;
+      showResult(result, { countCrossings: true });
     } catch (error) {
       if (token !== runId) return;
       stopPlayback();
@@ -250,9 +433,9 @@ async function playbackLoop(token) {
       return;
     }
   }
-  if (token !== runId) return;
-  stopPlayback();
-  analyzeVisibleFrame();
+  if (token !== runId || !playing) return;
+  draining = true;
+  warmupDone = true;
 }
 
 async function analyzeFirstFrame() {
@@ -310,7 +493,7 @@ fileInput.addEventListener("change", () => {
 video.addEventListener("loadedmetadata", () => {
   scrubber.max = String(video.duration || 0);
   scrubber.value = "0";
-  updateClock();
+  updateClock(0);
 });
 
 video.addEventListener("loadeddata", () => {
@@ -321,12 +504,14 @@ video.addEventListener("loadeddata", () => {
   analyzeFirstFrame();
 });
 
-video.addEventListener("timeupdate", updateClock);
+video.addEventListener("timeupdate", () => {
+  if (!playing) updateClock();
+});
 
 video.addEventListener("ended", () => {
-  if (!playing || !playbackFinished()) return;
-  stopPlayback();
-  analyzeVisibleFrame();
+  if (!playing) return;
+  draining = true;
+  warmupDone = true;
 });
 
 video.addEventListener("error", () => {
@@ -337,22 +522,49 @@ speed.addEventListener("change", () => {
   video.playbackRate = Number(speed.value);
 });
 
-playButton.addEventListener("click", () => {
+playButton.addEventListener("click", async () => {
   if (!video.src || !modelReady) return;
   if (playing) {
+    const pauseAt = displayedTime;
     stopPlayback();
+    if (pauseAt !== null && Number.isFinite(pauseAt)) {
+      await seek(pauseAt);
+      updateClock(pauseAt);
+    }
     analyzeVisibleFrame();
     return;
   }
   if (playbackFinished() || video.ended) {
-    video.currentTime = 0;
+    await seek(0);
     resetPlantCounter(plantCounter);
     updateTotalLabel();
   }
   playing = true;
-  video.playbackRate = Number(speed.value);
+  draining = false;
+  warmupDone = false;
+  playStartTime = video.currentTime;
+  displayTime = playStartTime;
+  displayedTime = playStartTime;
+  lastCapturedTime = -1;
+  clearFrameBuffer();
+  detections = [];
+  if (lastResult && Math.abs(lastResult.time - playStartTime) < 0.08) {
+    detections.push({
+      time: playStartTime,
+      width: lastResult.width,
+      height: lastResult.height,
+      points: lastResult.points,
+    });
+  }
+  // Congelar visualmente el fotograma inicial en el canvas durante el breve precargado (~200 ms)
+  draw(video, lastResult);
+
   const token = ++runId;
-  startGlide();
+  const rToken = ++renderToken;
+  snapshotVideoFrame(rToken, playStartTime);
+
+  video.playbackRate = Number(speed.value);
+  startSyncedRender(rToken);
   video.play().catch(() => {
     if (token !== runId) return;
     stopPlayback();
@@ -388,8 +600,12 @@ scrubber.addEventListener("change", async () => {
 
 countLineInput.addEventListener("input", () => {
   countLineY = Number(countLineInput.value);
-  draw();
+  draw(null, lastResult);
 });
 
-window.addEventListener("resize", draw);
-new ResizeObserver(draw).observe(video);
+window.addEventListener("resize", () => {
+  if (!playing) draw(null, lastResult);
+});
+new ResizeObserver(() => {
+  if (!playing) draw(null, lastResult);
+}).observe(video);
