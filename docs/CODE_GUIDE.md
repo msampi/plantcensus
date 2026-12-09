@@ -7,7 +7,7 @@ Interfaz actual: **visor web local**. Modelo activo: **heatmap de centros de ma�
 1. Adjuntar un video desde el disco.
 2. Cargar `maize_center_heatmap_v10.onnx` en el navegador.
 3. Analizar el cuadro visible y dibujar un centro por cada pico aceptado.
-4. Reproducir el video de corrido. El modelo mira cada cuadro completo una sola vez y dibuja esos centros. No mueve los puntos entre análisis.
+4. Reproducir el video de corrido, a velocidad normal o lenta. El modelo mira cada cuadro completo una sola vez. Un punto no se mueve si el centro nuevo está cerca; solo avanza cuando la planta se desplazó de verdad.
 5. El conteo por línea existe en `web/src/counting.js`, pero está oculto en la página (`COUNTING_ENABLED` en `main.js`). En pantalla solo se ven los centros del último análisis.
 
 El total depende del modelo y de un seguimiento simple entre análisis; conviene contrastarlo con un conteo manual.
@@ -28,7 +28,11 @@ npm run dev
 
 ### `web/index.html`, `web/src/main.js` y `web/src/styles.css`
 
-Preparan la página y el overlay de puntos. Durante la reproducción el video sigue a velocidad normal y los puntos son los del último análisis. Al pausar, se analiza el cuadro visible.
+Preparan la página y el overlay de puntos. Durante la reproducción el video sigue a velocidad normal. Si el centro nuevo cae cerca del punto, el punto se queda. Si la planta se movió, el punto va a ese centro. Al pausar, se muestra el centro exacto de ese cuadro.
+
+### `web/src/motion.js`
+
+Compara cada centro con el punto anterior. Ignora el temblor corto y conserva el movimiento cuando el desplazamiento es mayor.
 
 ### `web/src/counting.js`
 

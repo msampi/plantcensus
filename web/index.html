@@ -22,7 +22,7 @@
           <span>Abrir video</span>
         </label>
         <p class="lede">
-          El video se reproduce de corrido. Cada punto es el centro que acaba de devolver el modelo.
+          El video se reproduce de corrido. El punto se queda quieto si el centro solo tiembla, y se mueve cuando la planta avanza.
         </p>
       </section>
       <section id="player" class="workspace" hidden>
@@ -37,6 +37,13 @@
             <input id="count-line" type="range" min="0.15" max="0.85" step="0.01" value="0.55" />
           </label>
           <button id="play" type="button">Reproducir y detectar</button>
+          <label class="seek">
+            Velocidad
+            <select id="speed">
+              <option value="0.5" selected>Lenta</option>
+              <option value="1">Normal</option>
+            </select>
+          </label>
           <label class="seek">
             Posición
             <input id="scrubber" type="range" min="0" max="0" step="0.1" value="0" />

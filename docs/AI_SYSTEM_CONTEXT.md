@@ -28,7 +28,7 @@ No es una herramienta agronómica validada. El total experimental debe contrasta
 - Inferencia en el navegador con ONNX Runtime Web.
 - Modelo activo `web/public/models/maize_center_heatmap_v10.onnx`.
 - El mismo criterio de sectores solapados, umbral y fusión de picos que usaba el prototipo Android.
-- Reproducción continua. El video no se frena durante el análisis. Cada cuadro se analiza una sola vez y los puntos son exactamente los centros de ese análisis.
+- Reproducción continua. El video no se frena durante el análisis. Cada cuadro se analiza una sola vez. El punto ignora los saltos cortos del centro y se mueve cuando la planta se desplaza. Al pausar se muestra el centro exacto.
 - Línea de conteo horizontal ajustable y total acumulado por cruce de arriba a abajo (`web/src/counting.js`).
 - Scripts de preparación, entrenamiento y exportación en `src/`.
 

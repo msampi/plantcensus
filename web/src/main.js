@@ -3,6 +3,7 @@ import "@fontsource/montserrat/600.css";
 import "@fontsource/montserrat/700.css";
 import { createPlantCounter, resetPlantCounter, stepPlantCounter } from "./counting.js";
 import { sceneSize } from "./geometry.js";
+import { stabilize } from "./motion.js";
 
 const COUNTING_ENABLED = false;
 
@@ -14,6 +15,7 @@ const overlay = document.querySelector("#overlay");
 const totalCount = document.querySelector("#total-count");
 const timing = document.querySelector("#timing");
 const playButton = document.querySelector("#play");
+const speed = document.querySelector("#speed");
 const countLineInput = document.querySelector("#count-line");
 const scrubber = document.querySelector("#scrubber");
 const clock = document.querySelector("#clock");
@@ -32,6 +34,7 @@ const pending = new Map();
 let nextId = 0;
 const plantCounter = createPlantCounter();
 let countLineY = Number(countLineInput.value);
+let glideToken = 0;
 
 function setStatus(text) {
   status.textContent = text;
@@ -73,7 +76,11 @@ function draw() {
     context.restore();
   }
   if (!lastResult || lastResult.points.length === 0) return;
-  const points = lastResult.points;
+  const ahead = playing ? Math.min(0.4, Math.max(0, video.currentTime - lastResult.time)) : 0;
+  const points = lastResult.points.map((point) => ({
+    x: point.x + (point.vx || 0) * ahead,
+    y: point.y + (point.vy || 0) * ahead,
+  }));
   const radius = Math.max(5 * ratio, Math.min(overlay.width, overlay.height) * 0.01);
   context.lineWidth = Math.max(1.5 * ratio, radius * 0.4);
   for (const point of points) {
@@ -118,8 +125,33 @@ function updateTotalLabel() {
   totalCount.textContent = String(plantCounter.total);
 }
 
+function stopGlide() {
+  glideToken += 1;
+}
+
+function startGlide() {
+  const token = ++glideToken;
+  const tick = () => {
+    if (token !== glideToken || !playing) return;
+    draw();
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
 function showResult(result, options = {}) {
   if (result.clip !== clip) return;
+  if (playing && lastResult) {
+    const dt = result.time - lastResult.time;
+    const ahead = Math.min(0.4, Math.max(0, dt));
+    const previous = lastResult.points.map((point) => ({
+      x: point.x + (point.vx || 0) * ahead,
+      y: point.y + (point.vy || 0) * ahead,
+    }));
+    result.points = stabilize(previous, result.points, dt, result.width, result.height);
+  } else {
+    result.points = result.points.map((point) => ({ ...point, vx: 0, vy: 0 }));
+  }
   lastResult = result;
   if (COUNTING_ENABLED && options.countCrossings) {
     const lineY = countLineY * result.height;
@@ -177,6 +209,7 @@ function playbackFinished() {
 function stopPlayback() {
   playing = false;
   runId += 1;
+  stopGlide();
   video.pause();
   playButton.textContent = COUNTING_ENABLED ? "Reproducir y contar" : "Reproducir y detectar";
   draw();
@@ -300,6 +333,10 @@ video.addEventListener("error", () => {
   setStatus("Este navegador no puede reproducir ese video.");
 });
 
+speed.addEventListener("change", () => {
+  video.playbackRate = Number(speed.value);
+});
+
 playButton.addEventListener("click", () => {
   if (!video.src || !modelReady) return;
   if (playing) {
@@ -313,7 +350,9 @@ playButton.addEventListener("click", () => {
     updateTotalLabel();
   }
   playing = true;
+  video.playbackRate = Number(speed.value);
   const token = ++runId;
+  startGlide();
   video.play().catch(() => {
     if (token !== runId) return;
     stopPlayback();
