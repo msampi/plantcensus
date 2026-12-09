@@ -118,38 +118,61 @@ function seek(time) {
   });
 }
 
-function hold(milliseconds) {
-  return new Promise((resolve) => {
-    window.setTimeout(resolve, milliseconds);
+function whenFrameAvailable() {
+  if (video.readyState >= 2 && !video.seeking) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const finish = () => {
+      if (video.readyState < 2 || video.seeking) return;
+      cleanup();
+      resolve();
+    };
+    const fail = () => {
+      cleanup();
+      reject(new Error("Este navegador no puede reproducir ese video."));
+    };
+    const cleanup = () => {
+      video.removeEventListener("seeked", finish);
+      video.removeEventListener("loadeddata", finish);
+      video.removeEventListener("canplay", finish);
+      video.removeEventListener("error", fail);
+    };
+    video.addEventListener("seeked", finish);
+    video.addEventListener("loadeddata", finish);
+    video.addEventListener("canplay", finish);
+    video.addEventListener("error", fail);
   });
+}
+
+function playbackFinished() {
+  return Number.isFinite(video.duration) && !video.seeking && video.currentTime >= video.duration - 0.05;
+}
+
+function stopPlayback() {
+  playing = false;
+  runId += 1;
+  video.pause();
+  playButton.textContent = "Reproducir y detectar";
+  draw();
 }
 
 async function playbackLoop(token) {
   playButton.textContent = "Pausar";
-  while (playing && token === runId && video.currentTime < video.duration - 0.05) {
-    setStatus("Analizando este cuadro…");
+  setStatus("Reproduciendo");
+  while (playing && token === runId) {
     try {
+      await whenFrameAvailable();
+      if (!playing || token !== runId) return;
+      if (playbackFinished()) break;
       showResult(await analyzeCurrentFrame());
     } catch (error) {
-      playing = false;
-      if (token === runId) {
-        playButton.textContent = "Reproducir y detectar";
-        setStatus(error instanceof Error ? error.message : "No se pudo analizar el cuadro.");
-      }
+      if (token !== runId) return;
+      stopPlayback();
+      setStatus(error instanceof Error ? error.message : "No se pudo analizar el cuadro.");
       return;
     }
-    if (!playing || token !== runId) break;
-    setStatus("Modelo listo");
-    await hold(280);
-    if (!playing || token !== runId) break;
-    const next = Math.min(video.duration, video.currentTime + 0.3);
-    if (next <= video.currentTime + 0.01) break;
-    await seek(next);
-    updateClock();
   }
   if (token !== runId) return;
-  playing = false;
-  playButton.textContent = "Reproducir y detectar";
+  stopPlayback();
   if (modelReady) setStatus("Modelo listo");
 }
 
@@ -192,10 +215,8 @@ worker.postMessage({ type: "load" });
 fileInput.addEventListener("change", () => {
   const file = fileInput.files?.[0];
   if (!file) return;
-  playing = false;
-  runId += 1;
+  stopPlayback();
   clip += 1;
-  playButton.textContent = "Reproducir y detectar";
   if (objectUrl) URL.revokeObjectURL(objectUrl);
   objectUrl = URL.createObjectURL(file);
   lastResult = null;
@@ -220,6 +241,14 @@ video.addEventListener("loadeddata", () => {
   analyzeFirstFrame();
 });
 
+video.addEventListener("timeupdate", updateClock);
+
+video.addEventListener("ended", () => {
+  if (!playing || !playbackFinished()) return;
+  stopPlayback();
+  if (modelReady) setStatus("Modelo listo");
+});
+
 video.addEventListener("error", () => {
   setStatus("Este navegador no puede reproducir ese video.");
 });
@@ -227,34 +256,37 @@ video.addEventListener("error", () => {
 playButton.addEventListener("click", () => {
   if (!video.src || !modelReady) return;
   if (playing) {
-    playing = false;
-    runId += 1;
-    playButton.textContent = "Reproducir y detectar";
+    stopPlayback();
     if (modelReady) setStatus("Modelo listo");
     return;
   }
+  if (playbackFinished() || video.ended) video.currentTime = 0;
   playing = true;
-  playbackLoop(++runId);
+  const token = ++runId;
+  video.play().catch(() => {
+    if (token !== runId) return;
+    stopPlayback();
+    setStatus("Este navegador no pudo reproducir el video.");
+  });
+  playbackLoop(token);
 });
 
 let scrubToken = 0;
 
 scrubber.addEventListener("input", () => {
-  playing = false;
-  runId += 1;
-  playButton.textContent = "Reproducir y detectar";
+  stopPlayback();
   clock.textContent = `${formatTime(Number(scrubber.value))} / ${formatTime(video.duration)}`;
 });
 
 scrubber.addEventListener("change", async () => {
   if (!modelReady || video.readyState < 2) return;
   const token = ++scrubToken;
-  playing = false;
-  runId += 1;
+  stopPlayback();
+  const generation = runId;
   setStatus("Analizando este cuadro…");
   try {
     await seek(Number(scrubber.value));
-    if (token !== scrubToken) return;
+    if (token !== scrubToken || generation !== runId || playing) return;
     showResult(await analyzeCurrentFrame());
     if (token === scrubToken) setStatus("Modelo listo");
   } catch (error) {

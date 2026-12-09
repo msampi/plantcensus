@@ -7,7 +7,7 @@ Interfaz actual: **visor web local**. Modelo activo: **heatmap de centros de ma�
 1. Adjuntar un video desde el disco.
 2. Cargar `maize_center_heatmap_v10.onnx` en el navegador.
 3. Analizar el cuadro visible y dibujar un centro por cada pico aceptado.
-4. Avanzar el video 0,3 segundos y repetir, para que las marcas no queden atrasadas respecto de la imagen.
+4. Reproducir el video de corrido. El modelo analiza un cuadro por vez sin frenar la imagen; las cruces se actualizan al terminar cada análisis.
 5. Mostrar cuántos centros hay en ese cuadro.
 
 Ese conteo no identifica plantas a lo largo del video. Si la misma planta aparece en el cuadro siguiente, vuelve a contarse.
@@ -28,7 +28,7 @@ npm run dev
 
 ### `web/index.html`, `web/src/main.js` y `web/src/styles.css`
 
-Preparan la página, leen el video, envían cada cuadro al worker y dibujan las elipses. El video no se reproduce a velocidad normal durante el análisis: se deja quieto mientras el modelo trabaja y después salta 0,3 segundos.
+Preparan la página, leen el video, envían cada cuadro al worker y dibujan cruces en cada centro. Durante la reproducción el video sigue a velocidad normal. Al pausar o mover la posición, se analiza el cuadro visible.
 
 ### `web/src/worker.js`
 

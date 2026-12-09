@@ -15,7 +15,7 @@ last_updated: 2026-12-09
 
 ## 1. Propósito
 
-PlantCensus es un prototipo experimental para detectar centros de plántulas de maíz en video. La interfaz actual es una página local: se adjunta un video y, mientras avanza al ritmo del análisis, se marcan los centros que el modelo reconoce en cada cuadro.
+PlantCensus es un prototipo experimental para detectar centros de plántulas de maíz en video. La interfaz actual es una página local: se adjunta un video, se reproduce de corrido y se marcan los centros del análisis más reciente.
 
 No es una herramienta agronómica validada. El número que muestra es la cantidad de centros en ese cuadro, no la cantidad de plantas distintas de todo el video.
 
@@ -28,7 +28,7 @@ No es una herramienta agronómica validada. El número que muestra es la cantida
 - Inferencia en el navegador con ONNX Runtime Web.
 - Modelo activo `web/public/models/maize_center_heatmap_v10.onnx`.
 - El mismo criterio de sectores solapados, umbral y fusión de picos que usaba el prototipo Android.
-- Reproducción por pasos de 0,3 s para que las marcas correspondan al cuadro visible.
+- Reproducción continua. El video no se frena durante el análisis; las cruces se actualizan cuando cada análisis termina.
 - Scripts de preparación, entrenamiento y exportación en `src/`.
 
 ### Experimental o limitado
