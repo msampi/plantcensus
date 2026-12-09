@@ -81,6 +81,7 @@ export function createTrackTimeline(startTime = 0) {
     nextId: 1,
     tracks: [],
     lastHighPoints: [],
+    recentCrossings: [],
   };
 }
 
@@ -92,6 +93,7 @@ export function resetTrackTimeline(timeline, startTime = 0) {
   timeline.nextId = 1;
   timeline.tracks = [];
   timeline.lastHighPoints = [];
+  timeline.recentCrossings = [];
 }
 
 function insideBounds(x, y, width, height) {
@@ -247,6 +249,8 @@ export function pushDetection(timeline, detection, options = {}) {
       confirmed,
       hits: 1,
       misses: 0,
+      seenAbove: false,
+      counted: false,
       x: point.x,
       y: point.y,
       lastObservedTime: time,
@@ -348,9 +352,16 @@ function interpolateTrackAt(samples, time) {
   return { x: smoothX, y: smoothY };
 }
 
-export function sampleTimeline(timeline, time) {
+export function sampleTimeline(timeline, time, options = {}) {
   if (!timeline || timeline.width === 0 || timeline.height === 0) return null;
+  const lineY = Number.isFinite(options.lineY) ? options.lineY : null;
+  const dedupRadius = Math.max(20, Math.min(timeline.width, timeline.height) * 0.045);
+  if (lineY !== null) {
+    timeline.recentCrossings = timeline.recentCrossings.filter((entry) => time - entry.time <= 0.18);
+  }
+
   const points = [];
+  let newCrossings = 0;
 
   for (const track of timeline.tracks) {
     if (!track.confirmed || track.samples.length === 0) continue;
@@ -365,6 +376,22 @@ export function sampleTimeline(timeline, time) {
     const pos = interpolateTrackAt(track.samples, time);
     if (!pos) continue;
 
+    if (lineY !== null) {
+      if (pos.y < lineY - 2 || track.samples[0].y < lineY - 2) {
+        track.seenAbove = true;
+      }
+      if (!track.counted && track.seenAbove && pos.y >= lineY) {
+        const duplicateCrossing = timeline.recentCrossings.some(
+          (entry) => Math.abs(entry.x - pos.x) <= dedupRadius,
+        );
+        track.counted = true;
+        if (!duplicateCrossing) {
+          newCrossings += 1;
+          timeline.recentCrossings.push({ time, x: pos.x });
+        }
+      }
+    }
+
     let alpha = 1;
     if (firstTime > timeline.startTime + 0.05 && time - firstTime < FADE_IN_SECONDS) {
       alpha = Math.max(0.15, (time - firstTime) / FADE_IN_SECONDS);
@@ -374,9 +401,9 @@ export function sampleTimeline(timeline, time) {
     }
 
     if (alpha > 0.08) {
-      points.push({ x: pos.x, y: pos.y, alpha });
+      points.push({ x: pos.x, y: pos.y, alpha, counted: Boolean(track.counted) });
     }
   }
 
-  return { width: timeline.width, height: timeline.height, points };
+  return { width: timeline.width, height: timeline.height, points, newCrossings };
 }

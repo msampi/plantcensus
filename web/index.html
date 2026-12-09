@@ -22,7 +22,7 @@
           <span>Abrir video</span>
         </label>
         <p class="lede">
-          El video se reproduce fluido con un breve búfer sincronizado: cada punto se interpola entre dos análisis reales del modelo.
+          Cada planta confirmada se enmarca en amarillo y pasa a verde al cruzar la línea de conteo.
         </p>
       </section>
       <section id="player" class="workspace" hidden>
@@ -31,12 +31,13 @@
           <canvas id="overlay"></canvas>
         </div>
         <aside class="side">
-          <p class="count-line" hidden><strong id="total-count">0</strong><span>plantas contadas</span></p>
-          <label class="seek" hidden>
+          <p class="count-line"><strong id="total-count">0</strong><span>plantas contadas</span></p>
+          <button id="play" type="button">Reproducir y contar</button>
+          <button id="reset-count" type="button" class="secondary">Reiniciar conteo</button>
+          <label class="seek">
             Línea de conteo
             <input id="count-line" type="range" min="0.15" max="0.85" step="0.01" value="0.55" />
           </label>
-          <button id="play" type="button">Reproducir y detectar</button>
           <label class="seek">
             Velocidad
             <select id="speed">
@@ -53,7 +54,7 @@
         </aside>
       </section>
       <p class="note">
-        Resultado experimental. Los puntos son centros del último análisis, no un conteo de plantas. El modelo se entrenó con plántulas de maíz y no está validado para decisiones agronómicas.
+        Resultado experimental. El contador suma cada planta confirmada que cruza la línea de arriba hacia abajo durante la reproducción. El modelo se entrenó con plántulas de maíz y no está validado para decisiones agronómicas.
       </p>
     </div>
     <script type="module" src="./src/main.js"></script>

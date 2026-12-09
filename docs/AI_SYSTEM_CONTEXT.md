@@ -29,7 +29,7 @@ No es una herramienta agronómica validada. El total experimental debe contrasta
 - Modelo activo `web/public/models/maize_center_heatmap_v10.onnx`.
 - El mismo criterio de sectores solapados, umbral y fusión de picos que usaba el prototipo Android.
 - Reproducción fluida con búfer sincronizado (~200–350 ms de retardo) e interpolación entre dos análisis reales (`web/src/sync.js`), pintando fotograma y puntos en el mismo paso de canvas. Al pausar se posiciona en el fotograma exacto que estaba en pantalla.
-- Línea de conteo horizontal ajustable y total acumulado por cruce de arriba a abajo (`web/src/counting.js`).
+- Línea de conteo horizontal ajustable sobre los seguimientos confirmados de `web/src/sync.js`: suma 1 al cruzar de arriba hacia abajo y cambia el borde de amarillo a verde.
 - Scripts de preparación, entrenamiento y exportación en `src/`.
 
 ### Experimental o limitado
@@ -75,7 +75,7 @@ Parámetros de la web, tomados del pipeline móvil:
 - Un pico se conserva en pausa si su probabilidad es al menos 0,20 y es máximo local. Durante la reproducción el worker extrae desde 0,10 para que `web/src/sync.js` mantenga vivas las plantas ya confirmadas sin parpadeo (doble umbral estilo ByteTrack).
 - Dentro de un sector, picos a 9 px o menos se fusionan.
 - Entre sectores, picos a menos del 2,5 % del lado menor se fusionan.
-- Cada centro conservado se dibuja como un punto amarillo visible sobre el video.
+- Cada centro conservado se dibuja con un borde amarillo redondeado sobre el video y cambia a verde al cruzar la línea de conteo.
 
 Arquitectura de entrenamiento: `lraspp_mobilenet_v3_large` de torchvision, una clase, gaussiana fija en el centro de cada planta. El script es `src/train_maize_center_heatmap.py`. La etiqueta histórica es `maize_center` o el centro de una caja `maize_seedling`. `uncertain_cluster` no es una planta.
 

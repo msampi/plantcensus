@@ -12,7 +12,7 @@ npm install
 npm run dev
 ```
 
-Abrí la dirección que muestra Vite, adjuntá un video y pulsá **Reproducir y detectar**. El video corre fluido con un breve búfer sincronizado para que cada punto amarillo coincida con el fotograma mostrado mediante interpolación entre análisis reales.
+Abrí la dirección que muestra Vite, adjuntá un video, ajustá la **línea de conteo** y pulsá **Reproducir y contar**. El video corre fluido con un breve búfer sincronizado; cada planta confirmada se enmarca en amarillo y pasa a verde al cruzar la línea y sumar al total.
 
 El modelo usado es `web/public/models/maize_center_heatmap_v10.onnx`.
 

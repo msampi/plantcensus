@@ -125,3 +125,79 @@ test("time-centered smoothing damps small lateral jitter between analyses", () =
   assert.ok(Math.abs(atMid.points[0].x - 300) < 2.5);
   assert.ok(Math.abs(atMid.points[0].y - 140) < 0.5);
 });
+
+test("counts a confirmed track once when crossing lineY and marks it counted", () => {
+  const tl = createTrackTimeline(0);
+  const lineY = 250;
+  pushDetection(tl, { time: 0.0, width: 960, height: 540, points: [{ x: 300, y: 180, score: 0.7 }] });
+  pushDetection(tl, { time: 0.1, width: 960, height: 540, points: [{ x: 300, y: 230, score: 0.7 }] });
+  pushDetection(tl, { time: 0.2, width: 960, height: 540, points: [{ x: 300, y: 280, score: 0.7 }] });
+  pushDetection(tl, { time: 0.3, width: 960, height: 540, points: [{ x: 300, y: 330, score: 0.7 }] });
+
+  const before = sampleTimeline(tl, 0.1, { lineY });
+  assert.equal(before.newCrossings, 0);
+  assert.equal(before.points[0].counted, false);
+
+  const after = sampleTimeline(tl, 0.2, { lineY });
+  assert.equal(after.newCrossings, 1);
+  assert.equal(after.points[0].counted, true);
+
+  const later = sampleTimeline(tl, 0.3, { lineY });
+  assert.equal(later.newCrossings, 0);
+  assert.equal(later.points[0].counted, true);
+});
+
+test("does not count a plant that starts already below the line", () => {
+  const tl = createTrackTimeline(0);
+  const lineY = 250;
+  pushDetection(tl, { time: 0.0, width: 960, height: 540, points: [{ x: 300, y: 300, score: 0.7 }] });
+  pushDetection(tl, { time: 0.1, width: 960, height: 540, points: [{ x: 300, y: 360, score: 0.7 }] });
+
+  const s1 = sampleTimeline(tl, 0.0, { lineY });
+  const s2 = sampleTimeline(tl, 0.1, { lineY });
+  assert.equal(s1.newCrossings + s2.newCrossings, 0);
+  assert.equal(s2.points[0].counted, false);
+});
+
+test("counts a plant that misses frames right over the line and reappears below", () => {
+  const tl = createTrackTimeline(0);
+  const lineY = 250;
+  pushDetection(tl, { time: 0.0, width: 960, height: 540, points: [{ x: 300, y: 180, score: 0.7 }] });
+  pushDetection(tl, { time: 0.05, width: 960, height: 540, points: [{ x: 300, y: 215, score: 0.7 }] });
+  pushDetection(tl, { time: 0.1, width: 960, height: 540, points: [] });
+  pushDetection(tl, { time: 0.15, width: 960, height: 540, points: [] });
+  pushDetection(tl, { time: 0.2, width: 960, height: 540, points: [{ x: 300, y: 310, score: 0.7 }] });
+
+  let total = 0;
+  for (const t of [0.0, 0.05, 0.1, 0.15, 0.2]) {
+    total += sampleTimeline(tl, t, { lineY }).newCrossings;
+  }
+  assert.equal(total, 1);
+});
+
+test("counts two plants in different rows crossing simultaneously", () => {
+  const tl = createTrackTimeline(0);
+  const lineY = 250;
+  pushDetection(tl, {
+    time: 0.0,
+    width: 960,
+    height: 540,
+    points: [
+      { x: 240, y: 200, score: 0.7 },
+      { x: 660, y: 200, score: 0.7 },
+    ],
+  });
+  pushDetection(tl, {
+    time: 0.1,
+    width: 960,
+    height: 540,
+    points: [
+      { x: 240, y: 280, score: 0.7 },
+      { x: 660, y: 280, score: 0.7 },
+    ],
+  });
+
+  sampleTimeline(tl, 0.0, { lineY });
+  const crossed = sampleTimeline(tl, 0.1, { lineY });
+  assert.equal(crossed.newCrossings, 2);
+});

@@ -1,11 +1,10 @@
 import "@fontsource/montserrat/400.css";
 import "@fontsource/montserrat/600.css";
 import "@fontsource/montserrat/700.css";
-import { createPlantCounter, resetPlantCounter, stepPlantCounter } from "./counting.js";
 import { CONFIDENCE, SIZE, letterboxRect, sceneSize } from "./geometry.js";
 import { createTrackTimeline, pushDetection, resetTrackTimeline, sampleTimeline } from "./sync.js";
 
-const COUNTING_ENABLED = false;
+const COUNTING_ENABLED = true;
 const MAX_BUFFERED_FRAMES = 75;
 
 const fileInput = document.querySelector("#file");
@@ -17,6 +16,7 @@ const overlayContext = overlay.getContext("2d");
 const totalCount = document.querySelector("#total-count");
 const timing = document.querySelector("#timing");
 const playButton = document.querySelector("#play");
+const resetCountButton = document.querySelector("#reset-count");
 const speed = document.querySelector("#speed");
 const countLineInput = document.querySelector("#count-line");
 const scrubber = document.querySelector("#scrubber");
@@ -37,7 +37,7 @@ let objectUrl = "";
 let lastResult = null;
 const pending = new Map();
 let nextId = 0;
-const plantCounter = createPlantCounter();
+let sessionTotal = 0;
 let countLineY = Number(countLineInput.value);
 
 let frameBuffer = [];
@@ -114,10 +114,10 @@ function paintPoints(scene, ratio) {
     overlayContext.beginPath();
     overlayContext.roundRect(left, top, side, side, corner);
     overlayContext.lineWidth = 4.4 * ratio;
-    overlayContext.strokeStyle = "rgba(24, 18, 0, 0.68)";
+    overlayContext.strokeStyle = point.counted ? "rgba(6, 40, 22, 0.75)" : "rgba(24, 18, 0, 0.68)";
     overlayContext.stroke();
     overlayContext.lineWidth = 2.4 * ratio;
-    overlayContext.strokeStyle = "#ffd84a";
+    overlayContext.strokeStyle = point.counted ? "#22c55e" : "#ffd84a";
     overlayContext.stroke();
     overlayContext.restore();
   }
@@ -229,7 +229,17 @@ function analyzeCurrentFrame() {
 }
 
 function updateTotalLabel() {
-  totalCount.textContent = String(plantCounter.total);
+  totalCount.textContent = String(sessionTotal);
+}
+
+function resetCount() {
+  sessionTotal = 0;
+  updateTotalLabel();
+  for (const track of trackTimeline.tracks) {
+    track.counted = false;
+    track.seenAbove = false;
+  }
+  trackTimeline.recentCrossings = [];
 }
 
 function recordDetection(result) {
@@ -239,15 +249,9 @@ function recordDetection(result) {
   }
 }
 
-function showResult(result, options = {}) {
+function showResult(result) {
   if (result.clip !== clip) return;
   lastResult = result;
-  if (COUNTING_ENABLED && options.countCrossings) {
-    const lineY = countLineY * result.height;
-    const highPoints = result.points.filter((point) => (point.score ?? 1) >= CONFIDENCE);
-    stepPlantCounter(plantCounter, highPoints, lineY, result.width, result.height);
-    updateTotalLabel();
-  }
   if (playing) {
     recordDetection(result);
     const delayMs = Math.round((desiredDelayMedia() / (video.playbackRate || 1)) * 1000);
@@ -385,7 +389,14 @@ function startSyncedRender(token) {
 
     const frame = pickBufferedFrame(warmupDone || draining ? displayTime : playStartTime);
     if (frame) {
-      const scene = sampleTimeline(trackTimeline, frame.time) || highConfidenceScene(lastResult);
+      const lineY =
+        COUNTING_ENABLED && trackTimeline.height > 0 ? countLineY * trackTimeline.height : undefined;
+      const scene =
+        sampleTimeline(trackTimeline, frame.time, { lineY }) || highConfidenceScene(lastResult);
+      if (scene?.newCrossings) {
+        sessionTotal += scene.newCrossings;
+        updateTotalLabel();
+      }
       draw(frame.bitmap, scene);
       displayedTime = frame.time;
       updateClock(frame.time);
@@ -422,7 +433,7 @@ async function playbackLoop(token) {
       lastAnalyzedTime = video.currentTime;
       const result = await analyzeCurrentFrame();
       if (!playing || token !== runId) return;
-      showResult(result, { countCrossings: true });
+      showResult(result);
     } catch (error) {
       if (token !== runId) return;
       stopPlayback();
@@ -479,8 +490,7 @@ fileInput.addEventListener("change", () => {
   if (objectUrl) URL.revokeObjectURL(objectUrl);
   objectUrl = URL.createObjectURL(file);
   lastResult = null;
-  resetPlantCounter(plantCounter);
-  updateTotalLabel();
+  resetCount();
   timing.textContent = "";
   player.hidden = false;
   video.src = objectUrl;
@@ -533,8 +543,7 @@ playButton.addEventListener("click", async () => {
   }
   if (playbackFinished() || video.ended) {
     await seek(0);
-    resetPlantCounter(plantCounter);
-    updateTotalLabel();
+    resetCount();
   }
   playing = true;
   draining = false;
@@ -599,9 +608,14 @@ scrubber.addEventListener("change", async () => {
   }
 });
 
+resetCountButton.addEventListener("click", () => {
+  resetCount();
+  if (!playing) draw(null, highConfidenceScene(lastResult));
+});
+
 countLineInput.addEventListener("input", () => {
   countLineY = Number(countLineInput.value);
-  draw(null, highConfidenceScene(lastResult));
+  if (!playing) draw(null, highConfidenceScene(lastResult));
 });
 
 window.addEventListener("resize", () => {

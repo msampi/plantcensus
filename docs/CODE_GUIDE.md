@@ -8,7 +8,7 @@ Interfaz actual: **visor web local**. Modelo activo: **heatmap de centros de ma�
 2. Cargar `maize_center_heatmap_v10.onnx` en el navegador.
 3. Analizar el cuadro visible y dibujar un centro por cada pico aceptado.
 4. Reproducir el video fluido con un búfer sincronizado (~200–350 ms de retardo). Cada fotograma se dibuja en pantalla junto con los puntos interpolados entre dos análisis reales del modelo (el anterior y el siguiente), sin adivinar hacia el futuro.
-5. El conteo por línea existe en `web/src/counting.js`, pero está oculto en la página (`COUNTING_ENABLED` en `main.js`). En pantalla solo se ven los centros del último análisis.
+5. Acumular **plantas contadas** usando los mismos seguimientos confirmados de `web/src/sync.js`: cuando un borde amarillo cruza la línea horizontal de arriba hacia abajo, suma 1 y cambia a borde verde. Se puede ajustar la altura de la línea y reiniciar el contador en cualquier momento.
 
 El total depende del modelo y de un seguimiento simple entre análisis; conviene contrastarlo con un conteo manual.
 
